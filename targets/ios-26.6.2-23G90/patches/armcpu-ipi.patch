@@ -1,0 +1,44 @@
+--- a/osfmk/arm64/machine_routines.c
++++ b/osfmk/arm64/machine_routines.c
+@@ -62,6 +62,7 @@
+ #include <sys/kdebug.h>
+ #include <kern/coalition.h>
+ #include <pexpert/device_tree.h>
++#include <pexpert/pexpert.h>
+ #include <pexpert/arm64/board_config.h>
+ #include <kern/smr.h>
+ 
+@@ -250,7 +251,9 @@
+ }
+ #endif
+ 
+-#if !defined(HAS_IPI)
++#define HOUJI_ARMCPU_IPI_ROUTE 1
++
++#if !defined(HAS_IPI) && !defined(HOUJI_ARMCPU_IPI_ROUTE)
+ __dead2
+ #endif
+ void
+@@ -258,6 +261,22 @@
+ {
+ #if defined(HAS_IPI)
+ 	ml_cpu_signal_type(cpu_mpidr, ARM64_REG_IPI_RR_TYPE_IMMEDIATE);
++#elif defined(HOUJI_ARMCPU_IPI_ROUTE)
++	const uint32_t affinity = cpu_mpidr & (MPIDR_AFF2_MASK | MPIDR_AFF1_MASK | MPIDR_AFF0_MASK);
++	const ml_topology_info_t *topology = ml_get_topology_info();
++	cpu_data_t *source = getCpuDatap();
++	for (unsigned int cpu = 0; cpu < topology->num_cpus; cpu++) {
++		if (topology->cpus[cpu].phys_id != affinity) {
++			continue;
++		}
++		cpu_data_t *target = cpu_datap((int)cpu);
++		if (source != NULL && source->cpu_id != NULL && target != NULL && target->cpu_id != NULL) {
++			PE_cpu_signal(source->cpu_id, target->cpu_id);
++			return;
++		}
++		break;
++	}
++	panic("ArmCpu IPI target is unavailable: %#x", cpu_mpidr);
+ #else
+ 	panic("Platform does not support ACC Fast IPI");
+ #endif

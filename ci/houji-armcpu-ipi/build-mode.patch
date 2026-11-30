@@ -1,0 +1,21 @@
+--- a/tools/build-iphone-ios26.py
++++ b/tools/build-iphone-ios26.py
+@@ -152,6 +152,8 @@
+                         help="Build chained-fixup XNU and run strict APFS prelink without packaging a boot image")
+     parser.add_argument("--apfs-reference", action="store_true",
+                         help="Build and use an isolated same-profile RELEASE LTO reference for the APFS audit")
++    parser.add_argument("--armcpu-native-kernel", action="store_true",
++                        help="Build the native kernel with its fileset relocations")
+     args = parser.parse_args()
+     if args.apfs_reference and not args.apfs_audit:
+         parser.error("--apfs-reference requires --apfs-audit")
+@@ -191,7 +193,8 @@
+     if (platform.system(), platform.machine()) != ("Darwin", "arm64"):
+         parser.error("This build needs an Apple Silicon macOS host with Xcode and the iPhoneOS SDK")
+ 
+-    build_env = dict(os.environ, XNU_KERNEL_CHAINED_FIXUPS="1") if args.apfs_audit else None
++    build_env = (dict(os.environ, XNU_KERNEL_CHAINED_FIXUPS="1")
++                 if args.apfs_audit or args.armcpu_native_kernel else None)
+     command("git", "submodule", "update", "--init", "drivers/ArmCpu", cwd=unixnu)
+     with tempfile.TemporaryDirectory(prefix="iphone26-armcpu-") as temporary:
+         armcpu = Path(temporary) / "ArmCpu"

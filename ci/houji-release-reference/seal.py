@@ -19,14 +19,24 @@ if not work.is_relative_to(root):
     raise SystemExit('Unexpected build output path')
 sources = json.loads(Path('sources.lock.json').read_text(encoding='utf-8'))
 evidence = root / 'evidence'
-reference_receipt = json.loads((evidence / 'apfs-release-reference.json').read_text(encoding='utf-8'))
 native_receipt = json.loads((work / 'kernel/kernel.json').read_text(encoding='utf-8'))
-if reference_receipt['inputs']['mode'] != 'lto' or native_receipt['mode'] != 'native-only':
-    raise SystemExit('Unexpected kernel build modes')
-packages = {
-    'release-reference.macho': (work / 'tree/build/xnu/fileset-reference/mach.release.bcm2837.unstripped.noctf', reference_receipt['sha256']),
-    'historical-native.macho': (work / 'kernel/kernel.macho', native_receipt['candidate_sha256']),
-}
+if native_receipt['mode'] != 'native-only':
+    raise SystemExit('Unexpected native kernel build mode')
+packages = {'historical-native.macho': (work / 'kernel/kernel.macho', native_receipt['candidate_sha256'])}
+if sys.argv[2:] == ['--native-only']:
+    provenance = json.loads((work / 'xnu-inputs.json').read_bytes())
+    patch, = [p for p in provenance['patches'] if Path(p['path']).name == 'armcpu-ipi.patch']
+    if patch['sha256'] != 'fd04371f23ed0dda42958d51e42a10785819d2661215d4e38d8d09216aec71d0':
+        raise SystemExit('Native build used a different ArmCpu IPI patch')
+    (evidence / 'xnu-inputs.json').write_text(json.dumps(provenance, indent=2) + '\n', encoding='utf-8')
+elif not sys.argv[2:]:
+    reference = json.loads((evidence / 'apfs-release-reference.json').read_bytes())
+    if reference['inputs']['mode'] != 'lto':
+        raise SystemExit('Unexpected RELEASE build mode')
+    packages['release-reference.macho'] = (
+        work / 'tree/build/xnu/fileset-reference/mach.release.bcm2837.unstripped.noctf', reference['sha256'])
+else:
+    raise SystemExit('Expected only the optional --native-only argument')
 recipient = serialization.load_pem_public_key(Path(__file__).with_name('recipient.pem').read_bytes())
 if not isinstance(recipient, rsa.RSAPublicKey) or recipient.key_size < 3072:
     raise SystemExit('Unexpected artifact recipient key')
