@@ -1,6 +1,5 @@
 """Upload only authenticated ciphertext and the nonbinary build receipts."""
 
-import base64
 import hashlib
 import json
 import os
@@ -8,6 +7,8 @@ from pathlib import Path
 import struct
 import sys
 
+from cryptography.hazmat.primitives import hashes, serialization
+from cryptography.hazmat.primitives.asymmetric import padding, rsa
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
 
@@ -26,13 +27,16 @@ packages = {
     'release-reference.macho': (work / 'tree/build/xnu/fileset-reference/mach.release.bcm2837.unstripped.noctf', reference_receipt['sha256']),
     'historical-native.macho': (work / 'kernel/kernel.macho', native_receipt['candidate_sha256']),
 }
-key = base64.b64decode(os.environ['HOUJI_ARTIFACT_KEY'], validate=True)
-if len(key) != 32:
-    raise SystemExit('Unexpected artifact key length')
+recipient = serialization.load_pem_public_key(Path(__file__).with_name('recipient.pem').read_bytes())
+if not isinstance(recipient, rsa.RSAPublicKey) or recipient.key_size < 3072:
+    raise SystemExit('Unexpected artifact recipient key')
+key = AESGCM.generate_key(bit_length=256)
+wrapped = recipient.encrypt(key, padding.OAEP(mgf=padding.MGF1(hashes.SHA256()), algorithm=hashes.SHA256(), label=None))
 cipher = AESGCM(key)
 commit = os.environ['GITHUB_SHA']
 receipt = {'run_id': int(os.environ['GITHUB_RUN_ID']), 'workflow_commit': commit,
-           'unixnu_revision': sources['iphone_ios26']['unixnu_revision'], 'images': {}}
+           'unixnu_revision': sources['iphone_ios26']['unixnu_revision'],
+           'wrapped_key_sha256': hashlib.sha256(wrapped).hexdigest(), 'images': {}}
 for name, (source, expected) in packages.items():
     data = source.read_bytes()
     digest = hashlib.sha256(data).hexdigest()
@@ -44,4 +48,5 @@ for name, (source, expected) in packages.items():
     sealed = nonce + cipher.encrypt(nonce, data, binding)
     (evidence / (name + '.aesgcm')).write_bytes(sealed)
     receipt['images'][name] = {'sha256': digest, 'size': len(data), 'sealed_sha256': hashlib.sha256(sealed).hexdigest()}
+(evidence / 'wrapped-key.bin').write_bytes(wrapped)
 (evidence / 'sealed-build.json').write_text(json.dumps(receipt, indent=2) + '\n', encoding='utf-8')

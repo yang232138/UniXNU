@@ -49,17 +49,8 @@ jobs:
           if ! command -v unifdef >/dev/null; then
             brew install unifdef
           fi
-      - name: Verify the encrypted artifact configuration
-        env:
-          HOUJI_ARTIFACT_KEY: ${{ secrets.HOUJI_IPHONE26_ARTIFACT_KEY }}
-        run: |
-          python3 - <<'PY'
-          import base64
-          import os
-          key = base64.b64decode(os.environ["HOUJI_ARTIFACT_KEY"], validate=True)
-          if len(key) != 32:
-              raise SystemExit("Missing or invalid artifact key")
-          PY
+      - name: Verify the public artifact recipient
+        run: openssl pkey -pubin -in ci/houji-release-reference/recipient.pem -noout
       - name: Reproduce the native and RELEASE reference builds
         run: |
           set -euo pipefail
@@ -68,8 +59,6 @@ jobs:
           python3 -u tools/build-iphone-ios26.py --unixnu "$RUNNER_TEMP/UniXNU" \
             --output out/iphone26 --release-reference-only 2>&1 | tee out/iphone26/evidence/compile.txt
       - name: Seal the build artifacts
-        env:
-          HOUJI_ARTIFACT_KEY: ${{ secrets.HOUJI_IPHONE26_ARTIFACT_KEY }}
         run: |
           set -euo pipefail
           python3 -m venv "$RUNNER_TEMP/reference-artifact"
