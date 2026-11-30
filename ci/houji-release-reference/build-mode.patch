@@ -1,0 +1,33 @@
+--- a/tools/build-iphone-ios26.py
++++ b/tools/build-iphone-ios26.py
+@@ -152,7 +152,11 @@
+                         help="Build chained-fixup XNU and run strict APFS prelink without packaging a boot image")
+     parser.add_argument("--apfs-reference", action="store_true",
+                         help="Build and use an isolated same-profile RELEASE LTO reference for the APFS audit")
++    parser.add_argument("--release-reference-only", action="store_true",
++                        help="Build the native kernel and its symbol-bearing RELEASE reference")
+     args = parser.parse_args()
++    if args.release_reference_only and (args.apfs_audit or args.apfs_reference):
++        parser.error("Select one build mode")
+     if args.apfs_reference and not args.apfs_audit:
+         parser.error("--apfs-reference requires --apfs-audit")
+ 
+@@ -191,7 +195,8 @@
+     if (platform.system(), platform.machine()) != ("Darwin", "arm64"):
+         parser.error("This build needs an Apple Silicon macOS host with Xcode and the iPhoneOS SDK")
+ 
+-    build_env = dict(os.environ, XNU_KERNEL_CHAINED_FIXUPS="1") if args.apfs_audit else None
++    build_env = (dict(os.environ, XNU_KERNEL_CHAINED_FIXUPS="1")
++                 if args.apfs_audit or args.release_reference_only else None)
+     command("git", "submodule", "update", "--init", "drivers/ArmCpu", cwd=unixnu)
+     with tempfile.TemporaryDirectory(prefix="iphone26-armcpu-") as temporary:
+         armcpu = Path(temporary) / "ArmCpu"
+@@ -212,6 +217,8 @@
+         parser.error("UniXNU native kernel receipt does not match the output")
+     command("file", kernel)
+     print(f"arm64e MH_EXECUTE sha256 {digest}", flush=True)
++    if args.release_reference_only:
++        build_release_reference(unixnu, work, output, board, build_env)
+     if args.apfs_audit:
+         reference = build_release_reference(unixnu, work, output, board, build_env) if args.apfs_reference else None
+         audit_apfs(unixnu, output, board, kernel, reference=reference)
