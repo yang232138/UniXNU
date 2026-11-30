@@ -28,6 +28,9 @@ if sys.argv[2:] == ['--native-only']:
     patch, = [p for p in provenance['patches'] if Path(p['path']).name == 'armcpu-ipi.patch']
     if patch['sha256'] != 'fd04371f23ed0dda42958d51e42a10785819d2661215d4e38d8d09216aec71d0':
         raise SystemExit('Native build used a different ArmCpu IPI patch')
+    watchdog, = [p for p in provenance['patches'] if Path(p['path']).name == 'watchdog-route.patch']
+    if watchdog['sha256'] != '11ebfcbcbd3c2b0e54da67d0a557445debe5c52f5480b07e526ca3923785eab4':
+        raise SystemExit('Native build used a different watchdog callback patch')
     (evidence / 'xnu-inputs.json').write_text(json.dumps(provenance, indent=2) + '\n', encoding='utf-8')
 elif not sys.argv[2:]:
     reference = json.loads((evidence / 'apfs-release-reference.json').read_bytes())

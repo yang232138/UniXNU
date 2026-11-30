@@ -1,0 +1,27 @@
+--- a/pexpert/arm/hwtrace/hwtrace.c
++++ b/pexpert/arm/hwtrace/hwtrace.c
+@@ -10,6 +10,7 @@
+ /* Generic headers. */
+ #include <pexpert/pexpert.h>
+ #include <pexpert/device_tree.h>
++#include <os/atomic_private.h>
+ #include <machine/machine_routines.h>
+ #include <sys/sysctl.h>
+ #include <kern/clock.h>
+@@ -496,9 +497,16 @@
+ {
+ }
+ 
++/* The retained watchdog registers here, independently of XNU's debug hook. */
++void (*houji_watchdog_panic_hook)(const char *str) = NULL;
++
+ void
+ PE_panic_hook(const char *str __unused)
+ {
++	void (*watchdog_hook)(const char *) = os_atomic_load(&houji_watchdog_panic_hook, acquire);
++	if (watchdog_hook != NULL) {
++		watchdog_hook(str);
++	}
+ 	if (PE_arm_debug_panic_hook != NULL) {
+ 		PE_arm_debug_panic_hook(str);
+ 	}
