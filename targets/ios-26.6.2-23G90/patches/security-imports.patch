@@ -1,0 +1,54 @@
+--- a/osfmk/arm/pmap/pmap.c
++++ b/osfmk/arm/pmap/pmap.c
+@@ -13038,6 +13038,29 @@
+ }
+ 
+ 
++/*
++ * The retained 23G90 CoreCrypto imports expect the donor SPTM failure
++ * contract. The native non-PPL KPI above has different semantics.
++ */
++__attribute__((__noreturn__, __used__))
++void *houji_23g90_claim_reserved_ppl_page(void);
++__attribute__((__noreturn__, __used__))
++void houji_23g90_free_reserved_ppl_page(void *kva);
++
++void *
++houji_23g90_claim_reserved_ppl_page(void)
++{
++	panic("%s: function not supported in this environment",
++	    "pmap_claim_reserved_ppl_page");
++}
++
++void
++houji_23g90_free_reserved_ppl_page(void *kva __unused)
++{
++	panic("%s: function not supported in this environment",
++	    "pmap_free_reserved_ppl_page");
++}
++
+ #if PMAP_CS_PPL_MONITOR
+ 
+ /* Immutable part of the trust cache runtime */
+--- a/bsd/kern/kern_codesigning.c
++++ b/bsd/kern/kern_codesigning.c
+@@ -1472,6 +1472,19 @@
+ 	return CSM_PREFIX(image4_storage_data)(allocated_size);
+ }
+ 
++/*
++ * The retained TXM build expects this import to fail if reached.
++ * Native Image4 callers continue through kernel_image4_storage_data().
++ */
++__attribute__((__noreturn__, __used__))
++void *houji_23g90_image4_storage_data(size_t *allocated_size);
++
++void *
++houji_23g90_image4_storage_data(size_t *allocated_size __unused)
++{
++	panic("unsupported AppleImage4 interface");
++}
++
+ void
+ kernel_image4_set_nonce(
+ 	const img4_nonce_domain_index_t ndi,

@@ -31,6 +31,9 @@ if sys.argv[2:] == ['--native-only']:
     watchdog, = [p for p in provenance['patches'] if Path(p['path']).name == 'watchdog-route.patch']
     if watchdog['sha256'] != '11ebfcbcbd3c2b0e54da67d0a557445debe5c52f5480b07e526ca3923785eab4':
         raise SystemExit('Native build used a different watchdog callback patch')
+    import_patch, = [p for p in provenance['patches'] if Path(p['path']).name == 'security-imports.patch']
+    if import_patch['sha256'] != 'e0fa44a7d98deaf8323ec1d069b228e2121516dc71a9e06e82073d04ac290aa2':
+        raise SystemExit('Native build used a different security import patch')
     (evidence / 'xnu-inputs.json').write_text(json.dumps(provenance, indent=2) + '\n', encoding='utf-8')
 elif not sys.argv[2:]:
     reference = json.loads((evidence / 'apfs-release-reference.json').read_bytes())
