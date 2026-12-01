@@ -151,6 +151,8 @@ def main():
     parser.add_argument('--tiano-compress', type=Path, required=True)
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--window-bytes', type=lambda value: int(value, 0), default=0x10000000)
+    parser.add_argument('--raw-fat', action='store_true',
+                        help='Embed the FAT volume uncompressed, as the proven houji images do')
     args = parser.parse_args()
     require(not args.output.exists(), 'Output directory already exists')
     require(shutil.which('mformat') and shutil.which('mmd') and shutil.which('mcopy'), 'mtools are required')
@@ -214,6 +216,30 @@ args = {json.dumps(BOOT_ARGS)}
             hashes[name] = hashlib.sha256(destination.read_bytes()).hexdigest()
         raw_data = raw.read_bytes()
         require(raw_data[71:90] == b'HOUJIESP   FAT32   ', 'Unexpected FAT identity')
+        if args.raw_fat:
+            # The proven houji images carry a plain FAT volume; the driver then
+            # needs no decompressor at all.
+            args.output.mkdir()
+            raw.replace(args.output / 'payload.img')
+            (args.output / 'payload.img.json').write_text(json.dumps({
+                'bytes': len(raw_data), 'sha256': hashlib.sha256(raw_data).hexdigest(),
+                'crc32': f'{zlib.crc32(raw_data):08x}', 'transport': 'raw FAT',
+                'hardware_tested': False}, indent=2) + '\n')
+            report = {
+                'profile': 'houji-ios26-23G90-fileset-probe', 'format': 'raw FAT',
+                'bytes': len(raw_data), 'sha256': hashlib.sha256(raw_data).hexdigest(),
+                'crc32': f'{zlib.crc32(raw_data):08x}', 'logical_bytes': len(raw_data),
+                'chunk_bytes': CHUNK, 'chunk_count': 0, 'fat_geometry': geometry,
+                'files': hashes, 'boot_args': BOOT_ARGS, 'contains_apfs': False,
+                'contains_trustcache': False, 'contains_hello_macho': False,
+                'kernel': {'bytes': len(kernel), 'sha256': hashlib.sha256(kernel).hexdigest()},
+                'owned_window_bytes': window, 'hardware_tested': False,
+                'apfs_mount_verified': False, 'launchd_runtime_verified': False,
+                'scope': 'Proves houji RAM payload discovery and XNU entry only',
+            }
+            (args.output / 'payload.json').write_text(json.dumps(report, indent=2) + '\n')
+            print(json.dumps(report, indent=2))
+            return
         packed = work / 'payload.packed'
         chunks = packed_encode(raw, packed, str(args.tiano_compress))
         packed_data = packed.read_bytes()

@@ -257,10 +257,11 @@ python3 "$ws/tools/make-ios26-probe.py" \
     --base-adt "$out/adt/houji-base.adt" \
     --darwinboot "$darwinboot" \
     --tiano-compress "$root/basetools/Linux-x86/TianoCompress" \
+    --raw-fat \
     --output "$out/probe-payload" \
     --window-bytes 0x10000000 2>&1 | tee "$out/probe-payload.log"
 python3 "$ws/tools/stage-ios26-recovery.py" \
-    --payload "$out/probe-payload/payload.packed" --uefi "$WORKSPACE"
+    --payload "$out/probe-payload/payload.img" --uefi "$WORKSPACE"
 cd "$WORKSPACE"
 edk2_build -D WITH_DARWINBOOT=1 -D WITH_PAYLOAD=1 2>&1 | tee "$out/pass3-probe.log"
 mkdir -p "$out/probe"
