@@ -64,12 +64,37 @@ print(f'donor kernelcache: {len(data)} bytes, MH_FILESET, {digest}')
 PY
 
 mkdir -p "$ws/out/recovery"
+
+# The strict pairing needs a symbol-bearing same-profile reference kernel: without
+# it the matcher cannot resolve the donor kexts and refuses the collection.
+profile="$out/resolved-profile.json"
+work=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["output"])' "$profile")
+tree="$work/tree"
+test -d "$tree"
+python3 - "$profile" "$tree" "$RUNNER_TEMP/UniXNU" <<'PY' 2>&1 | tee "$ws/out/evidence/reference.log"
+import json, os, subprocess, sys
+profile, tree, unixnu = sys.argv[1:4]
+os_profile = json.load(open(profile))['board']['os']
+env = dict(os.environ,
+           UNIXNU_XNU_TARGET=os_profile['target'],
+           UNIXNU_IOS_VERSION=os_profile['ios_version'],
+           UNIXNU_XNU_DARWIN=os_profile['darwin'],
+           UNIXNU_XNU_VERSION=os_profile['xnu_version'],
+           XNU_KERNEL_CHAINED_FIXUPS='1')
+subprocess.run([sys.executable, os.path.join(unixnu, 'scripts/build-fileset-release-reference.py'),
+                '--tree', tree, '--lto'], cwd=tree, env=env, check=True)
+PY
+reference="$tree/build/xnu/fileset-reference/mach.release.bcm2837.unstripped.noctf"
+test -s "$reference"
+sha256sum "$reference"
+
 python3 ci/houji-xnu-prelink/emit_prelink.py \
     --kernel "$kernel" \
     --prelinked "$ws/out/donor/kernelcache.macho" \
     --root com.apple.filesystems.apfs \
     --root com.apple.iokit.IOStorageFamily \
     --root com.apple.security.AppleImage4 \
+    --fileset-reference "$reference" \
     --slide 0 \
     --output "$ws/out/recovery/kernel.macho" 2>&1 | tee "$ws/out/evidence/prelink.log"
 
