@@ -139,7 +139,9 @@ ReadPackedChunk (
       return EFI_OUT_OF_RESOURCES;
     }
   }
-  if (UefiDecompress (mRamBase + Offset, Length, mChunkCache, mScratch) != RETURN_SUCCESS) {
+  // This UefiDecompressLib takes the size from the stream itself; the expected
+  // decoded size was already checked through UefiDecompressGetInfo above.
+  if (UefiDecompress (mRamBase + Offset, mChunkCache, mScratch) != RETURN_SUCCESS) {
     return EFI_COMPROMISED_DATA;
   }
   mCachedChunk = Index;
