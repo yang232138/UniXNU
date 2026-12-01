@@ -62,7 +62,7 @@ jobs:
 
   firmware:
     needs: [kernel]
-    if: always() && (inputs.kernel_run != '' || needs.kernel.result == 'success')
+    if: always() && (needs.kernel.result == 'success' || inputs.kernel_run)
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     steps:

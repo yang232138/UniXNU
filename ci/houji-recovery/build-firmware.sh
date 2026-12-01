@@ -166,10 +166,12 @@ print(f'base ADT: {len(data)} bytes')
 PY
 
 kernel="$ws/out/kernel-dependency/recovery/kernel.macho"
+prelink_report="$ws/out/kernel-dependency/recovery/kernel.json"
 test -s "$kernel"
+test -s "$prelink_report"
 python3 "$ws/tools/make-ios26-recovery.py" \
     --kernel "$kernel" \
-    --prelink-report "$ws/out/kernel-dependency/recovery/kernel.macho.json" \
+    --prelink-report "$prelink_report" \
     --restore-apfs "$out/restore/094-95379-094.payload.apfs" \
     --restore-trustcache "$out/restore/094-95379-094.dmg.trustcache" \
     --base-adt "$out/adt/houji-base.adt" \
