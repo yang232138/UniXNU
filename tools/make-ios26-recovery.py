@@ -79,6 +79,19 @@ def validate_apfs(path):
 
 
 def validate_trustcache(data):
+    # Restore trust caches are a single IMG4 module: version, UUID, count, then
+    # 22-byte entries (20-byte cdhash, hash type, flags). macOS module lists use
+    # a different layout, so both are recognised explicitly.
+    if len(data) >= 24 and struct.unpack_from('<I', data)[0] == 1:
+        count = struct.unpack_from('<I', data, 20)[0]
+        require(count > 0 and len(data) == 24 + count * 22, 'Invalid version 1 trustcache length')
+        previous = None
+        for index in range(count):
+            item = data[24 + index * 22:24 + (index + 1) * 22]
+            require(1 <= item[20] <= 4 and (previous is None or previous < item[:20]),
+                    'Unsorted or invalid version 1 trustcache entry')
+            previous = item[:20]
+        return [{'offset': 0, 'bytes': len(data), 'entries': count, 'format': 'trust_cache_module1'}]
     count, = struct.unpack_from('<I', data)
     require(0 < count <= 128 and count <= (len(data) - 4) // 4, 'Invalid trustcache count')
     modules = []
@@ -96,7 +109,8 @@ def validate_trustcache(data):
             require(1 <= item[20] <= 4 and (previous is None or previous < item[:20]),
                     'Unsorted or invalid trustcache hashes')
             previous = item[:20]
-        modules.append({'offset': start, 'bytes': end - start, 'entries': entries})
+        modules.append({'offset': start, 'bytes': end - start, 'entries': entries,
+                        'format': 'trust_cache_module2'})
     return modules
 
 

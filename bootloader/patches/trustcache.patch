@@ -1,0 +1,23 @@
+diff --git a/DarwinBootPkg/Driver/DarwinBoot.c b/DarwinBootPkg/Driver/DarwinBoot.c
+index 61523dc..12f5146 100644
+--- a/DarwinBootPkg/Driver/DarwinBoot.c
++++ b/DarwinBootPkg/Driver/DarwinBoot.c
+@@ -409,6 +409,18 @@ ValidTrustCaches (CONST UINT8 *Data, UINTN Size)
+   UINTN Entries;
+   UINTN Entry;
+ 
++  // A restore trust cache is one version 1 module: version, UUID, count and
++  // 22-byte entries. macOS module lists use the version 2 table below.
++  if ((Size >= 24) && (U32 (Data) == 1)) {
++    Count = U32 (Data + 20);
++    if ((Count == 0) || (Count > (Size - 24) / 22) || (Size != 24 + Count * 22)) { return FALSE; }
++    for (Entry = 0; Entry < Count; Entry++) {
++      CONST UINT8 *Hash = Data + 24 + Entry * 22;
++      if ((Hash[20] < 1) || (Hash[20] > 4) ||
++          ((Entry != 0) && (CompareMem (Hash - 22, Hash, 20) >= 0))) { return FALSE; }
++    }
++    return TRUE;
++  }
+   if (Size < 8) { return FALSE; }
+   Count = U32 (Data);
+   if ((Count == 0) || (Count > 128) || (Count > (Size - 4) / 4)) { return FALSE; }

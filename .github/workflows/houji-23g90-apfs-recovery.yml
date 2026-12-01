@@ -19,6 +19,10 @@ on:
         description: Reuse the kernel artifact of this run id instead of rebuilding
         type: string
         required: false
+      kernel_release:
+        description: Download the verified kernel from this release tag instead
+        type: string
+        required: false
 
 permissions:
   contents: read
@@ -26,7 +30,7 @@ permissions:
 
 jobs:
   kernel:
-    if: inputs.kernel_run == ''
+    if: inputs.kernel_run == '' && inputs.kernel_release == ''
     runs-on: macos-26
     timeout-minutes: 100
     env:
@@ -62,7 +66,7 @@ jobs:
 
   firmware:
     needs: [kernel]
-    if: always() && (needs.kernel.result == 'success' || inputs.kernel_run)
+    if: always() && (needs.kernel.result == 'success' || inputs.kernel_run || inputs.kernel_release)
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     steps:
@@ -80,13 +84,38 @@ jobs:
           "$RUNNER_TEMP/venv/bin/pip" -q install cryptography==50.0.2
           echo "$RUNNER_TEMP/venv/bin" >> "$GITHUB_PATH"
 
-      - name: Download the strict prelink output
+      - name: Download the strict prelink artifact
+        if: inputs.kernel_release == ''
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
           name: houji-23g90-recovery-kernel
           path: out/kernel-dependency
           github-token: ${{ github.token }}
           run-id: ${{ inputs.kernel_run || github.run_id }}
+
+      - name: Download the verified kernel release
+        if: inputs.kernel_release != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p out/kernel-dependency/recovery
+          gh release download "${{ inputs.kernel_release }}" --repo "$GITHUB_REPOSITORY" \
+            --pattern 'kernel.macho.gz' --pattern 'kernel.json' \
+            --dir out/kernel-dependency/recovery
+          gunzip -f out/kernel-dependency/recovery/kernel.macho.gz
+          python3 - <<'PY'
+          import hashlib, json
+          from pathlib import Path
+          image = Path('out/kernel-dependency/recovery/kernel.macho')
+          report = json.loads(Path('out/kernel-dependency/recovery/kernel.json').read_text())
+          digest = hashlib.sha256(image.read_bytes()).hexdigest()
+          if digest != report['candidate_sha256'] or report['candidate_bytes'] != image.stat().st_size:
+              raise SystemExit('release kernel differs from its prelink receipt')
+          if not report.get('mapping_complete') or report.get('missing') or report.get('stubbed'):
+              raise SystemExit('release kernel prelink is incomplete')
+          print(f'verified release kernel {digest} ({image.stat().st_size} bytes)')
+          PY
 
       - name: Build firmware, recovery payload and final volume
         env:
