@@ -42,12 +42,12 @@ for name, pin in pins.items():
     shutil.copytree(source, root / "uefi" / name, dirs_exist_ok=True, ignore=shutil.ignore_patterns(".git"))
 PY
 
-# DarwinBoot comes from the pinned submodule with the repository patches.
+# DarwinBoot comes from its own pin: the patch stack is written against this
+# revision, not against the submodule pointer of the UniXNU checkout.
 fetch_pin "$root/unixnu" https://github.com/UniXNU/UniXNU.git "$core_revision"
-git -C "$root/unixnu" submodule update --init --depth 1 -- drivers/DarwinBoot
 darwinboot_revision=$(python3 -c 'import json; print(json.load(open("sources.lock.json"))["components"]["bootloader"]["revision"])')
-test "$(git -C "$root/unixnu/drivers/DarwinBoot" rev-parse HEAD)" = "$darwinboot_revision"
-python3 tools/prepare-sources.py bootloader --upstream "$root/unixnu/drivers/DarwinBoot" --output "$root/darwinboot"
+fetch_pin "$root/darwinboot-src" https://github.com/UniXNU/DarwinBoot.git "$darwinboot_revision"
+python3 tools/prepare-sources.py bootloader --upstream "$root/darwinboot-src" --output "$root/darwinboot"
 grep -q 'ParseKernelHeader' "$root/darwinboot/DarwinBootPkg/Driver/DarwinBoot.c"
 grep -q '0x80000035' "$root/darwinboot/DarwinBootPkg/Driver/DarwinBoot.c"
 
@@ -231,4 +231,57 @@ receipt = {'fd': {'bytes': len(data), 'sha256': hashlib.sha256(data).hexdigest()
            'payload_identity_bound': True, 'device_tested': False}
 (out / 'firmware.json').write_text(json.dumps(receipt, indent=2) + '\n')
 print(json.dumps(receipt, indent=2))
+PY
+
+# A second, independent image: the MH_FILESET kernel probe. It carries no APFS
+# and no trust cache, and is small enough for one fastboot boot.
+python3 "$ws/tools/make-ios26-probe.py" \
+    --kernel "$kernel" \
+    --prelink-report "$prelink_report" \
+    --base-adt "$out/adt/houji-base.adt" \
+    --darwinboot "$darwinboot" \
+    --tiano-compress "$root/basetools/Linux-x86/TianoCompress" \
+    --output "$out/probe-payload" \
+    --window-bytes 0x10000000 2>&1 | tee "$out/probe-payload.log"
+python3 "$ws/tools/stage-ios26-recovery.py" \
+    --payload "$out/probe-payload/payload.packed" --uefi "$WORKSPACE"
+cd "$WORKSPACE"
+edk2_build -D WITH_DARWINBOOT=1 -D WITH_PAYLOAD=1 2>&1 | tee "$out/pass3-probe.log"
+mkdir -p "$out/probe"
+cp "$WORKSPACE/Build/houjiPkg/DEBUG_CLANGPDB/FV/SILICIUM_UEFI.fd" "$out/probe/SILICIUM_UEFI.fd"
+cp "$WORKSPACE/Build/houjiPkg/DEBUG_CLANGPDB/AARCH64/HoujiRamDiskDxe.efi" "$out/probe/HoujiRamDiskDxe.efi"
+cp "$out/probe-payload/payload.packed" "$out/probe/payload.packed"
+cp "$out/probe-payload/payload.json" "$out/probe/payload.json"
+python3 - "$out/probe/SILICIUM_UEFI.fd" "$out/probe/HoujiRamDiskDxe.efi" "$out/probe/payload.packed" <<'PY'
+import hashlib, json, lzma, struct, sys, uuid, zlib
+from pathlib import Path
+fd, driver, payload = map(Path, sys.argv[1:4])
+data, driver_data, payload_bytes = fd.read_bytes(), driver.read_bytes(), payload.read_bytes()
+if len(data) != 0x300000 or b"_FVH" not in data:
+    raise SystemExit('unexpected probe firmware volume geometry')
+guided = uuid.UUID('ee4e5898-3914-4259-9d6e-dc7bd79403cf').bytes_le
+found, position = [], 0
+while (position := data.find(guided, position)) >= 0:
+    start = position - 4
+    if start >= 0 and data[start + 3] == 2 and start + 24 <= len(data):
+        size = int.from_bytes(data[start:start + 3], 'little')
+        offset, attributes = struct.unpack_from('<HH', data, start + 20)
+        if 24 <= offset < size and start + size <= len(data) and attributes & 1:
+            found.append((start, size, offset))
+    position += len(guided)
+if len(found) != 1:
+    raise SystemExit('expected one bounded LZMA-guided probe section')
+start, size, offset = found[0]
+decoder = lzma.LZMADecompressor(format=lzma.FORMAT_ALONE)
+expanded = decoder.decompress(data[start + offset:start + size], max_length=16 * 1024**2)
+expected = struct.pack('<8sII', b'HJRAMID1', len(payload_bytes), zlib.crc32(payload_bytes))
+for name, blob in (('driver', driver_data), ('expanded firmware', expanded)):
+    if blob.count(b'HJRAMID1') != 1 or expected not in blob:
+        raise SystemExit(f'{name} does not carry the probe payload size/CRC')
+report = json.loads(payload.with_suffix('.json').read_text())
+if report['bytes'] != len(payload_bytes) or report['sha256'] != hashlib.sha256(payload_bytes).hexdigest():
+    raise SystemExit('probe payload differs from its receipt')
+print(json.dumps({'probe_fd_sha256': hashlib.sha256(data).hexdigest(),
+                  'probe_payload_bytes': len(payload_bytes),
+                  'probe_payload_crc32': f'{zlib.crc32(payload_bytes):08x}'}, indent=2))
 PY
