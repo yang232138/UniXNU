@@ -145,7 +145,8 @@ def subprocess_run(arguments):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--kernel', type=Path, required=True)
-    parser.add_argument('--prelink-report', type=Path, required=True)
+    parser.add_argument('--prelink-report', type=Path)
+    parser.add_argument('--kernel-sha256')
     parser.add_argument('--base-adt', type=Path, required=True)
     parser.add_argument('--darwinboot', type=Path, required=True)
     parser.add_argument('--tiano-compress', type=Path, required=True)
@@ -157,11 +158,22 @@ def main():
     require(not args.output.exists(), 'Output directory already exists')
     require(shutil.which('mformat') and shutil.which('mmd') and shutil.which('mcopy'), 'mtools are required')
     kernel = args.kernel.read_bytes()
-    prelink = json.loads(args.prelink_report.read_text())
-    require(prelink.get('mapping_complete') is True and prelink.get('candidate_written') is True and
-            prelink.get('candidate_sha256') == hashlib.sha256(kernel).hexdigest(),
-            'Kernel differs from its strict prelink receipt')
-    require(struct.unpack_from('<I', kernel, 12)[0] == 12, 'Probe kernel must be an MH_FILESET')
+    kernel_digest = hashlib.sha256(kernel).hexdigest()
+    filetype = struct.unpack_from('<I', kernel, 12)[0]
+    if args.prelink_report is not None:
+        prelink = json.loads(args.prelink_report.read_text())
+        require(prelink.get('mapping_complete') is True and prelink.get('candidate_written') is True and
+                prelink.get('candidate_sha256') == kernel_digest,
+                'Kernel differs from its strict prelink receipt')
+        require(filetype == 12, 'Prelinked probe kernel must be an MH_FILESET')
+        closure = prelink.get('closure')
+    else:
+        # A plain MH_EXECUTE kernel: the smallest payload that still proves the
+        # RAM block device and the XNU entry path. It carries no APFS kext.
+        require(args.kernel_sha256 and args.kernel_sha256 == kernel_digest,
+                'Probe kernel differs from the pinned digest')
+        require(filetype == 2, 'Pinned probe kernel must be an MH_EXECUTE')
+        closure = None
     window = args.window_bytes
     args.output.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix='.probe-build-', dir=args.output.parent) as temporary:
@@ -258,7 +270,7 @@ args = {json.dumps(BOOT_ARGS)}
             'files': hashes, 'boot_args': BOOT_ARGS, 'contains_apfs': False,
             'contains_trustcache': False, 'contains_hello_macho': False,
             'kernel': {'bytes': len(kernel), 'sha256': hashlib.sha256(kernel).hexdigest(),
-                       'closure': prelink.get('closure')},
+                       'closure': closure},
             'owned_window_bytes': window, 'hardware_tested': False,
             'apfs_mount_verified': False, 'launchd_runtime_verified': False,
             'scope': 'Proves DarwinBoot MH_FILESET loading and XNU BSD initialisation only',

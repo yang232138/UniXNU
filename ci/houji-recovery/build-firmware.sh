@@ -302,3 +302,67 @@ print(json.dumps({'probe_fd_sha256': hashlib.sha256(data).hexdigest(),
                   'probe_payload_bytes': len(payload_bytes),
                   'probe_payload_crc32': f'{zlib.crc32(payload_bytes):08x}'}, indent=2))
 PY
+
+# Smallest probe: the native MH_EXECUTE kernel, no APFS kext. It only proves the
+# RAM block device and the XNU entry path, and keeps the image around 10 MiB.
+mkdir -p "$out/native"
+gh release download "$HOUJI_VENDOR_RELEASE" --repo "$GITHUB_REPOSITORY" \
+    --pattern 'native-kernel.macho.gz' --dir "$out/native"
+gunzip -f "$out/native/native-kernel.macho.gz"
+python3 - "$out/native/native-kernel.macho" <<'PY'
+import hashlib, struct, sys
+from pathlib import Path
+data = Path(sys.argv[1]).read_bytes()
+if hashlib.sha256(data).hexdigest() != 'cd794dab21f807999d5cc6adf939ed5519781d24c4eea07db9226ad4f48b07ef':
+    raise SystemExit('native probe kernel differs from the verified build')
+if struct.unpack_from('<I', data, 12)[0] != 2:
+    raise SystemExit('native probe kernel is not an MH_EXECUTE')
+print(f'native probe kernel {len(data)} bytes')
+PY
+python3 "$ws/tools/make-ios26-probe.py" \
+    --kernel "$out/native/native-kernel.macho" \
+    --kernel-sha256 cd794dab21f807999d5cc6adf939ed5519781d24c4eea07db9226ad4f48b07ef \
+    --base-adt "$out/adt/houji-base.adt" \
+    --darwinboot "$darwinboot" \
+    --tiano-compress "$root/basetools/Linux-x86/TianoCompress" \
+    --raw-fat \
+    --output "$out/probe-small-payload" \
+    --window-bytes 0x10000000 2>&1 | tee "$out/probe-small-payload.log"
+python3 "$ws/tools/stage-ios26-recovery.py" \
+    --payload "$out/probe-small-payload/payload.img" --uefi "$WORKSPACE"
+cd "$WORKSPACE"
+edk2_build -D WITH_DARWINBOOT=1 -D WITH_PAYLOAD=1 2>&1 | tee "$out/pass4-probe-small.log"
+mkdir -p "$out/probe-small"
+cp "$WORKSPACE/Build/houjiPkg/DEBUG_CLANGPDB/FV/SILICIUM_UEFI.fd" "$out/probe-small/SILICIUM_UEFI.fd"
+cp "$WORKSPACE/Build/houjiPkg/DEBUG_CLANGPDB/AARCH64/HoujiRamDiskDxe.efi" "$out/probe-small/HoujiRamDiskDxe.efi"
+cp "$out/probe-small-payload/payload.img" "$out/probe-small/payload.img"
+cp "$out/probe-small-payload/payload.json" "$out/probe-small/payload.json"
+python3 - "$out/probe-small/SILICIUM_UEFI.fd" "$out/probe-small/HoujiRamDiskDxe.efi" "$out/probe-small/payload.img" <<'PY'
+import hashlib, lzma, struct, sys, uuid, zlib
+from pathlib import Path
+fd, driver, payload = map(Path, sys.argv[1:4])
+data, driver_data, payload_bytes = fd.read_bytes(), driver.read_bytes(), payload.read_bytes()
+if len(data) != 0x300000 or b"_FVH" not in data:
+    raise SystemExit('unexpected small probe firmware volume geometry')
+guided = uuid.UUID('ee4e5898-3914-4259-9d6e-dc7bd79403cf').bytes_le
+found, position = [], 0
+while (position := data.find(guided, position)) >= 0:
+    start = position - 4
+    if start >= 0 and data[start + 3] == 2 and start + 24 <= len(data):
+        size = int.from_bytes(data[start:start + 3], 'little')
+        offset, attributes = struct.unpack_from('<HH', data, start + 20)
+        if 24 <= offset < size and start + size <= len(data) and attributes & 1:
+            found.append((start, size, offset))
+    position += len(guided)
+if len(found) != 1:
+    raise SystemExit('expected one bounded LZMA-guided small probe section')
+start, size, offset = found[0]
+decoder = lzma.LZMADecompressor(format=lzma.FORMAT_ALONE)
+expanded = decoder.decompress(data[start + offset:start + size], max_length=16 * 1024**2)
+expected = struct.pack('<8sII', b'HJRAMID1', len(payload_bytes), zlib.crc32(payload_bytes))
+for name, blob in (('driver', driver_data), ('expanded firmware', expanded)):
+    if blob.count(b'HJRAMID1') != 1 or expected not in blob:
+        raise SystemExit(f'{name} does not carry the small probe payload size/CRC')
+print(json.dumps if False else f'small probe bounded: {len(payload_bytes)} bytes, '
+      f'CRC32 {zlib.crc32(payload_bytes):08x}')
+PY
