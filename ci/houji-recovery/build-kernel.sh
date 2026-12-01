@@ -84,7 +84,8 @@ env = dict(os.environ,
 subprocess.run([sys.executable, os.path.join(unixnu, 'scripts/build-fileset-release-reference.py'),
                 '--tree', tree, '--lto'], cwd=tree, env=env, check=True)
 reference = os.path.join(tree, 'build/xnu/fileset-reference/mach.release.bcm2837.unstripped.noctf')
-receipt = json.load(open(reference + '.json'))
+receipt = json.load(open(os.path.join(os.path.dirname(reference),
+                                     os.path.basename(reference)[:-len('.noctf')] + '.json')))
 digest = hashlib.sha256(open(reference, 'rb').read()).hexdigest()
 if receipt['sha256'] != digest or receipt['inputs']['mode'] != 'lto':
     raise SystemExit('reference kernel differs from its RELEASE LTO receipt')
