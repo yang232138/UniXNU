@@ -17,7 +17,11 @@ def main():
     report = json.loads(args.payload.with_suffix('.json').read_text())
     digest = hashlib.sha256(data).hexdigest()
     if len(data) != report['bytes'] or digest != report['sha256'] or zlib.crc32(data) != int(report['crc32'], 16):
-        raise ValueError('Packed payload differs from its build receipt')
+        raise ValueError(
+            'Packed payload differs from its build receipt: '
+            f"size {len(data)} vs {report['bytes']}, "
+            f"sha256 {digest} vs {report['sha256']}, "
+            f"crc32 {zlib.crc32(data):08x} vs {report['crc32']}")
     if report.get('hardware_tested') or report.get('apfs_runtime_mount_verified') or report.get('stock_launchd_runtime_verified'):
         raise ValueError('Host payload must not claim runtime qualification')
     if len(data) == 0 or len(data) % 512 or len(data) > 256 * 1024 * 1024:

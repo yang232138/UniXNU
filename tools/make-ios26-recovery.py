@@ -377,6 +377,10 @@ initrd = "/Payloads/recovery.apfs"
         args.output.mkdir()
         raw.replace(raw_fat)
         packed.replace(transport)
+        # Re-read the published file so the receipt describes exactly what a
+        # downstream consumer opens, not an in-memory copy of it.
+        published = transport.read_bytes()
+        require(published == packed_data, 'Published payload differs from the encoded bytes')
         (args.output / 'kernel.macho.adt').write_bytes(adt)
         (args.output / 'unixnu.toml').write_text(config)
         report = {
@@ -406,7 +410,9 @@ initrd = "/Payloads/recovery.apfs"
             'storage_write_policy': 'No UFS access; APFS root is read-only; no partition or userdata writes',
         }
         (transport.with_suffix('.json')).write_text(json.dumps(report, indent=2) + '\n')
-        (raw_fat.with_suffix('.json')).write_text(json.dumps({'bytes': fat_bytes,
+        # payload.img and payload.packed share the '.json' suffix, so the FAT
+        # receipt must not reuse 'payload.json' and overwrite the transport one.
+        (args.output / 'payload.img.json').write_text(json.dumps({'bytes': fat_bytes,
             'sha256': report['logical_sha256'], 'crc32': report['logical_crc32'],
             'transport': transport.name, 'hardware_tested': False}, indent=2) + '\n')
         print(json.dumps(report, indent=2))
