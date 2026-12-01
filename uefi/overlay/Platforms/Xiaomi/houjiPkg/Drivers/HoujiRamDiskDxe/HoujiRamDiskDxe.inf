@@ -13,13 +13,13 @@
 [LibraryClasses]
   BaseLib
   BaseMemoryLib
+  BaseUefiDecompressLib
   DebugLib
   MemoryAllocationLib
   MemoryMapHelperLib
   UefiBootServicesTableLib
   UefiDriverEntryPoint
 [Protocols]
-  gEfiDecompressProtocolGuid ## CONSUMES
   gEfiDevicePathProtocolGuid ## PRODUCES
   gEfiBlockIoProtocolGuid ## PRODUCES
 [Depex]

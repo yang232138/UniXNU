@@ -5,12 +5,12 @@
 #include <Uefi.h>
 #include <Library/BaseLib.h>
 #include <Library/BaseMemoryLib.h>
+#include <Library/BaseUefiDecompressLib.h>
 #include <Library/DebugLib.h>
 #include <Library/MemoryAllocationLib.h>
 #include <Library/MemoryMapHelperLib.h>
 #include <Library/UefiBootServicesTableLib.h>
 #include <Protocol/BlockIo.h>
-#include <Protocol/Decompress.h>
 #include <Protocol/DevicePath.h>
 #include "PayloadIdentity.h"
 
@@ -35,7 +35,6 @@ STATIC UINT8 *mRamBase;
 STATIC UINTN mSourceBytes;
 STATIC UINT64 mLogicalBytes;
 STATIC EFI_BLOCK_IO_MEDIA mMedia;
-STATIC EFI_DECOMPRESS_PROTOCOL *mDecompress;
 STATIC UINT32 mChunkCount;
 STATIC UINT8 *mChunkCache;
 STATIC VOID *mScratch;
@@ -104,7 +103,6 @@ ReadPackedChunk (
   IN UINT32 Index
   )
 {
-  EFI_STATUS Status;
   UINT32 Offset;
   UINT32 Length;
   UINT32 DestinationBytes;
@@ -123,11 +121,12 @@ ReadPackedChunk (
       ((UINT64)Offset + Length > mSourceBytes)) {
     return EFI_COMPROMISED_DATA;
   }
-  Status = mDecompress->GetInfo (mDecompress, mRamBase + Offset, Length,
-                                 &DestinationBytes, &ScratchBytes);
+  if (UefiDecompressGetInfo (mRamBase + Offset, Length, &DestinationBytes, &ScratchBytes) != RETURN_SUCCESS) {
+    return EFI_COMPROMISED_DATA;
+  }
   Expected = (UINT32)MIN ((UINT64)PACKED_CHUNK_SIZE,
                           mLogicalBytes - (UINT64)Index * PACKED_CHUNK_SIZE);
-  if (EFI_ERROR (Status) || (DestinationBytes != Expected)) {
+  if (DestinationBytes != Expected) {
     return EFI_COMPROMISED_DATA;
   }
   if (ScratchBytes > mScratchBytes) {
@@ -140,12 +139,11 @@ ReadPackedChunk (
       return EFI_OUT_OF_RESOURCES;
     }
   }
-  Status = mDecompress->Decompress (mDecompress, mRamBase + Offset, Length,
-                                    mChunkCache, DestinationBytes, mScratch, ScratchBytes);
-  if (!EFI_ERROR (Status)) {
-    mCachedChunk = Index;
+  if (UefiDecompress (mRamBase + Offset, Length, mChunkCache, mScratch) != RETURN_SUCCESS) {
+    return EFI_COMPROMISED_DATA;
   }
-  return Status;
+  mCachedChunk = Index;
+  return EFI_SUCCESS;
 }
 
 STATIC EFI_STATUS EFIAPI
@@ -171,7 +169,7 @@ RamRead (IN EFI_BLOCK_IO_PROTOCOL *This, IN UINT32 MediaId, IN EFI_LBA Lba,
       (BufferSize / RAM_BLOCK_SIZE > mMedia.LastBlock + 1 - Lba)) {
     return EFI_INVALID_PARAMETER;
   }
-  if (mDecompress != NULL) {
+  if (mChunkCount != 0) {
     UINT64 Position = Lba * RAM_BLOCK_SIZE;
     UINTN Copied = 0;
     EFI_STATUS Status;
@@ -253,11 +251,8 @@ HoujiRamDiskEntry (IN EFI_HANDLE ImageHandle, IN EFI_SYSTEM_TABLE *SystemTable)
     mLogicalBytes = LogicalBytes;
     mChunkCount = ChunkCount;
     if (Packed) {
-      Status = gBS->LocateProtocol (&gEfiDecompressProtocolGuid, NULL, (VOID **)&mDecompress);
-      if (EFI_ERROR (Status)) {
-        DEBUG ((DEBUG_ERROR, "HOUJI RAM: decompressor %r\n", Status));
-        return Status;
-      }
+      // BaseUefiDecompressLib is linked in: this firmware has no Decompress
+      // protocol, so the driver cannot rely on one being published.
       mChunkCache = AllocatePool (PACKED_CHUNK_SIZE);
       if (mChunkCache == NULL) {
         return EFI_OUT_OF_RESOURCES;
