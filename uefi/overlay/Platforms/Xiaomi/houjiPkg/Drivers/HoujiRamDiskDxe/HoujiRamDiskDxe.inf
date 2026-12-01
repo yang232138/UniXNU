@@ -13,7 +13,7 @@
 [LibraryClasses]
   BaseLib
   BaseMemoryLib
-  BaseUefiDecompressLib
+  UefiDecompressLib
   DebugLib
   MemoryAllocationLib
   MemoryMapHelperLib

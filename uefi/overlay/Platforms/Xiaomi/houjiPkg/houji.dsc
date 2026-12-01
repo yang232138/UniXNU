@@ -120,7 +120,7 @@
   UniXNULib|UniXNUPkg/Library/UniXNULib/UniXNULib.inf
   # The packed RAM payload is decoded inside its driver: this firmware does not
   # publish the EFI Decompress protocol.
-  BaseUefiDecompressLib|MdePkg/Library/BaseUefiDecompressLib/BaseUefiDecompressLib.inf
+  UefiDecompressLib|MdePkg/Library/BaseUefiDecompressLib/BaseUefiDecompressLib.inf
 
 [Components]
 !if $(WITH_HOUJI_POWER_KEY) == TRUE
