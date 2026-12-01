@@ -115,7 +115,7 @@ cp "$ws/archive/native/gpu/uefi/HoujiCpDeviceNgNrePolicy.h" \
    "$WORKSPACE/Mu_Basecore/UefiCpuPkg/Library/ArmMmuLib/HoujiCpDeviceNgNrePolicy.h"
 test -f "$WORKSPACE/Mu_Basecore/UefiCpuPkg/Library/ArmMmuLib/HoujiCpDeviceNgNrePolicy.h"
 (cd "$WORKSPACE/Mu_Basecore" && patch -p1 --forward --batch -i "$ws/uefi/patches/Mu_Basecore.patch" > "$out/mu-basecore-patch.log" 2>&1)
-grep -q 'HoujiCpDeviceNgNrePolicy' "$WORKSPACE/Mu_Basecore/UefiCpuPkg/Library/ArmMmuLib/ArmMmuLibInternal.h"
+grep -q 'HoujiCpDeviceNgNrePolicy' "$WORKSPACE/Mu_Basecore/UefiCpuPkg/Library/ArmMmuLib/AArch64/ArmMmuLibCore.c"
 
 edk2_build -D WITH_DARWINBOOT=1 2>&1 | tee "$out/pass1.log"
 darwinboot="$WORKSPACE/Build/houjiPkg/DEBUG_CLANGPDB/AARCH64/DarwinBoot.efi"

@@ -2,7 +2,7 @@
   "format": 1,
   "files": {
     ".gitattributes": "54463d30eaaaced13a2ae64af1df400a1db12ea5fd9f0b3dd8a4ca624bbe1628",
-    ".github/workflows/houji-23g90-apfs-recovery.yml": "1b551bb4b03892ed100b40d938c05d257ea25b7a58405569c3865f70afc93117",
+    ".github/workflows/houji-23g90-apfs-recovery.yml": "4c81a1cfdaae107ff53fd8abeabfb4157d17ef2937f50d8eaf20fee51f31c63d",
     ".github/workflows/houji-23g90-armcpu-ipi.yml": "f05301e27dca213426ef8a1d50609256daa38ae49267091905aa197b7c94820e",
     ".github/workflows/houji-23g90-release-reference.yml": "8ed8e28e1a95c24ba69046e5711bea892d0363e4d4389a1ac895ac2bda8846b1",
     ".github/workflows/houji-23g90-security-imports.yml": "2b7ff2f8a38ca5efe92aa325850947ebd9840a2d776e5468827a1642a732c9b0",
@@ -1509,7 +1509,7 @@
     "checks/userland-logs.py": "b110c81f71c251760f957e7df3e029080e0ab55d2b508fe3edb6a706abb9557d",
     "ci/houji-armcpu-ipi/board-mode.patch": "42c03c2f7fc46c1b3ead206afc7414b86fe1e08b60f638f37ba2a8dc481293c3",
     "ci/houji-armcpu-ipi/build-mode.patch": "8788f62fa823cb3fa29a43b27484ec4028d955c9eaf24ff4f6fb413dad8d6c11",
-    "ci/houji-recovery/build-firmware.sh": "34eef9e67e769326a209104b664067e13293c2b6eb847c4a80c529ea9b9ee301",
+    "ci/houji-recovery/build-firmware.sh": "78b9ed7ea74bb9572f3e8fe10d81253ccb346fdc76734f42f1f48cbfc14ab13c",
     "ci/houji-recovery/build-kernel.sh": "e81073cd303fc795c51ee244d967a6b1c7fcec2d2be45998db1bbf6219f7101f",
     "ci/houji-recovery/fetch-ipsw-member.py": "37b655778544c74c30535a0c2123c81a5677a9d1d1f5b6a6b5df0a1b079a88d0",
     "ci/houji-recovery/houji-base.adt.b64": "5d584e0b2f2efe938d55c1700c5dcdf743a5ef121df7f72bdc530fbef86e491a",

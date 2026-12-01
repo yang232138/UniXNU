@@ -14,6 +14,11 @@ on:
       - 'bootloader/**'
       - 'sources.lock.json'
   workflow_dispatch:
+    inputs:
+      kernel_run:
+        description: Reuse the kernel artifact of this run id instead of rebuilding
+        type: string
+        required: false
 
 permissions:
   contents: read
@@ -21,8 +26,9 @@ permissions:
 
 jobs:
   kernel:
+    if: inputs.kernel_run == ''
     runs-on: macos-26
-    timeout-minutes: 90
+    timeout-minutes: 100
     env:
       DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
     steps:
@@ -55,7 +61,8 @@ jobs:
           if-no-files-found: warn
 
   firmware:
-    needs: kernel
+    needs: [kernel]
+    if: always() && (inputs.kernel_run != '' || needs.kernel.result == 'success')
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     steps:
@@ -78,6 +85,8 @@ jobs:
         with:
           name: houji-23g90-recovery-kernel
           path: out/kernel-dependency
+          github-token: ${{ github.token }}
+          run-id: ${{ inputs.kernel_run || github.run_id }}
 
       - name: Build firmware, recovery payload and final volume
         env:
