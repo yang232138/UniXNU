@@ -71,8 +71,8 @@ profile="$out/resolved-profile.json"
 work=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["output"])' "$profile")
 tree="$work/tree"
 test -d "$tree"
-python3 - "$profile" "$tree" "$RUNNER_TEMP/UniXNU" <<'PY' 2>&1 | tee "$ws/out/evidence/reference.log"
-import json, os, subprocess, sys
+python3 - "$profile" "$tree" "$RUNNER_TEMP/UniXNU" <<'PY' 2>&1 | tee "$out/evidence/reference.log"
+import hashlib, json, os, subprocess, sys
 profile, tree, unixnu = sys.argv[1:4]
 os_profile = json.load(open(profile))['board']['os']
 env = dict(os.environ,
@@ -83,6 +83,12 @@ env = dict(os.environ,
            XNU_KERNEL_CHAINED_FIXUPS='1')
 subprocess.run([sys.executable, os.path.join(unixnu, 'scripts/build-fileset-release-reference.py'),
                 '--tree', tree, '--lto'], cwd=tree, env=env, check=True)
+reference = os.path.join(tree, 'build/xnu/fileset-reference/mach.release.bcm2837.unstripped.noctf')
+receipt = json.load(open(reference + '.json'))
+digest = hashlib.sha256(open(reference, 'rb').read()).hexdigest()
+if receipt['sha256'] != digest or receipt['inputs']['mode'] != 'lto':
+    raise SystemExit('reference kernel differs from its RELEASE LTO receipt')
+print(f'reference kernel: {os.path.getsize(reference)} bytes, LTO, {digest}')
 PY
 reference="$tree/build/xnu/fileset-reference/mach.release.bcm2837.unstripped.noctf"
 test -s "$reference"
@@ -96,7 +102,7 @@ python3 ci/houji-xnu-prelink/emit_prelink.py \
     --root com.apple.security.AppleImage4 \
     --fileset-reference "$reference" \
     --slide 0 \
-    --output "$ws/out/recovery/kernel.macho" 2>&1 | tee "$ws/out/evidence/prelink.log"
+    --output "$ws/out/recovery/kernel.macho" 2>&1 | tee "$out/evidence/prelink.log"
 
 python3 - "$ws/out/recovery/kernel.macho" <<'PY'
 import hashlib, json, struct, sys

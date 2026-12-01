@@ -1510,7 +1510,7 @@
     "ci/houji-armcpu-ipi/board-mode.patch": "42c03c2f7fc46c1b3ead206afc7414b86fe1e08b60f638f37ba2a8dc481293c3",
     "ci/houji-armcpu-ipi/build-mode.patch": "8788f62fa823cb3fa29a43b27484ec4028d955c9eaf24ff4f6fb413dad8d6c11",
     "ci/houji-recovery/build-firmware.sh": "34eef9e67e769326a209104b664067e13293c2b6eb847c4a80c529ea9b9ee301",
-    "ci/houji-recovery/build-kernel.sh": "6cd5a26f22a502e31126612dd9dcfe72b8aeced1336afa93207984feae833e02",
+    "ci/houji-recovery/build-kernel.sh": "e81073cd303fc795c51ee244d967a6b1c7fcec2d2be45998db1bbf6219f7101f",
     "ci/houji-recovery/fetch-ipsw-member.py": "37b655778544c74c30535a0c2123c81a5677a9d1d1f5b6a6b5df0a1b079a88d0",
     "ci/houji-recovery/houji-base.adt.b64": "5d584e0b2f2efe938d55c1700c5dcdf743a5ef121df7f72bdc530fbef86e491a",
     "ci/houji-recovery/im4p.py": "0ae84c61e6059e21f8a7ec7947f6f3c5d9ce35240514462c18c6a3a4d1a74970",
