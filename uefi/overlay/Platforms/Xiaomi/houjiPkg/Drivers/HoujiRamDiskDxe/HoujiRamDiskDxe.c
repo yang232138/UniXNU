@@ -5,6 +5,7 @@
 #include <Uefi.h>
 #include <Library/BaseLib.h>
 #include <Library/BaseMemoryLib.h>
+#include <Library/PrintLib.h>
 #include <Library/UefiDecompressLib.h>
 #include <Library/DebugLib.h>
 #include <Library/MemoryAllocationLib.h>
@@ -13,6 +14,26 @@
 #include <Protocol/BlockIo.h>
 #include <Protocol/DevicePath.h>
 #include "PayloadIdentity.h"
+
+// The loader may run before a serial console exists, so every decision that can
+// refuse the payload is also written to the graphical console.
+STATIC
+VOID
+RamPrint (
+  IN CONST CHAR16  *Format,
+  ...
+  )
+{
+  CHAR16   Buffer[180];
+  VA_LIST  Marker;
+
+  VA_START (Marker, Format);
+  UnicodeVSPrint (Buffer, sizeof (Buffer), Format, Marker);
+  VA_END (Marker);
+  if ((gST != NULL) && (gST->ConOut != NULL)) {
+    gST->ConOut->OutputString (gST->ConOut, Buffer);
+  }
+}
 
 // Retain an identity in the actual PE/firmware for the host packer to inspect.
 // Volatile reads keep the final linked identity authoritative under LTO.
@@ -223,10 +244,14 @@ HoujiRamDiskEntry (IN EFI_HANDLE ImageHandle, IN EFI_SYSTEM_TABLE *SystemTable)
   UINT32 PayloadCrc = mPayloadIdentity.Crc32;
 
   Status = LocateMemoryRegionByName ("Kernel", &Region);
+  RamPrint (L"HOUJI RAM: window %r base=%lx len=%lx payload=%u crc=%08x\r\n",
+            Status, (UINT64)Region.Address, (UINT64)Region.Length, PayloadBytes, PayloadCrc);
   if (EFI_ERROR (Status) || Region.Address != 0xA8000000 || Region.Length != 0x10000000 ||
       PayloadBytes == 0 || (PayloadBytes & (RAM_BLOCK_SIZE - 1)) != 0 ||
       PayloadBytes > Region.Length) {
     DEBUG ((DEBUG_ERROR, "HOUJI RAM: unqualified memory window or payload size\n"));
+    RamPrint (L"HOUJI RAM: REFUSED window or payload size\r\n");
+    gBS->Stall (20000000);
     return EFI_UNSUPPORTED;
   }
   DEBUG ((DEBUG_WARN, "HOUJI RAM: search reserved Kernel window A8000000-B8000000 for %u source bytes, CRC %08x\n", PayloadBytes, PayloadCrc));
@@ -242,9 +267,13 @@ HoujiRamDiskEntry (IN EFI_HANDLE ImageHandle, IN EFI_SYSTEM_TABLE *SystemTable)
       if (!ValidFatGeometry (Sector, LogicalBytes)) {
         continue;
       }
+    } else {
+      RamPrint (L"HOUJI RAM: packed at %lx logical=%lu chunks=%u\r\n",
+                At, LogicalBytes, ChunkCount);
     }
     Status = gBS->CalculateCrc32 (Sector, PayloadBytes, &Crc);
     if (EFI_ERROR (Status) || Crc != PayloadCrc) {
+      RamPrint (L"HOUJI RAM: crc at %lx is %08x, want %08x\r\n", At, Crc, PayloadCrc);
       continue;
     }
 
@@ -262,10 +291,13 @@ HoujiRamDiskEntry (IN EFI_HANDLE ImageHandle, IN EFI_SYSTEM_TABLE *SystemTable)
       Status = ReadPackedChunk (0);
       if (EFI_ERROR (Status) || !ValidFatGeometry (mChunkCache, mLogicalBytes)) {
         DEBUG ((DEBUG_ERROR, "HOUJI RAM: first packed chunk or FAT geometry failed %r\n", Status));
+        RamPrint (L"HOUJI RAM: first chunk %r, FAT geometry %u\r\n",
+                  Status, (UINT32)ValidFatGeometry (mChunkCache, mLogicalBytes));
+        gBS->Stall (20000000);
         return EFI_ERROR (Status) ? Status : EFI_COMPROMISED_DATA;
       }
-      DEBUG ((DEBUG_WARN, "HOUJI RAM: packed %lu source bytes expand to %lu bytes in %u chunks\n",
-              (UINT64)mSourceBytes, mLogicalBytes, mChunkCount));
+      RamPrint (L"HOUJI RAM: packed %lu -> %lu bytes, %u chunks\r\n",
+                (UINT64)mSourceBytes, mLogicalBytes, mChunkCount);
     }
 
     mMedia.MediaId = 1;
@@ -279,12 +311,14 @@ HoujiRamDiskEntry (IN EFI_HANDLE ImageHandle, IN EFI_SYSTEM_TABLE *SystemTable)
     mMedia.LastBlock = mLogicalBytes / RAM_BLOCK_SIZE - 1;
     Status = gBS->InstallMultipleProtocolInterfaces (
       &Handle, &gEfiDevicePathProtocolGuid, &mPath, &gEfiBlockIoProtocolGuid, &mBlock, NULL);
-    DEBUG ((DEBUG_WARN, "HOUJI RAM: read-only %s payload at %lx, source CRC %08x, logical bytes %lu, %r\n",
-            Packed ? "packed FAT" : "FAT", At, Crc, mLogicalBytes, Status));
+    RamPrint (L"HOUJI RAM: block device at %lx, %lu bytes, %r\r\n",
+              At, mLogicalBytes, Status);
     return Status;
   }
   DEBUG ((DEBUG_ERROR, "HOUJI RAM: payload not found in qualified reserved memory\n"));
+  RamPrint (L"HOUJI RAM: NO PAYLOAD in %lx-%lx\r\n",
+            (UINT64)Region.Address, (UINT64)(Region.Address + Region.Length));
   // Keep the failure visible before UniXNU clears the framebuffer for its menu.
-  gBS->Stall (15000000);
+  gBS->Stall (20000000);
   return EFI_NOT_FOUND;
 }

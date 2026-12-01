@@ -17,6 +17,7 @@
   DebugLib
   MemoryAllocationLib
   MemoryMapHelperLib
+  PrintLib
   UefiBootServicesTableLib
   UefiDriverEntryPoint
 [Protocols]
