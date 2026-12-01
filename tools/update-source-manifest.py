@@ -8,5 +8,5 @@ import subprocess
 root = Path(__file__).resolve().parents[1]
 names = subprocess.check_output(['git', '-C', str(root), 'ls-files', '-z']).decode().split('\0')
 files = {s: hashlib.sha256((root / s).read_bytes()).hexdigest() for s in sorted(filter(None, names)) if s != 'source-manifest.json'}
-(root / 'source-manifest.json').write_text(json.dumps({'format': 1, 'files': files}, indent=2) + '\n')
+(root / 'source-manifest.json').write_text(json.dumps({'format': 1, 'files': files}, indent=2) + '\n', newline='\n')
 print(f'Wrote {len(files)} public source hashes')

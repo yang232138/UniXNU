@@ -1,0 +1,279 @@
+{
+  "inputs": {
+    "kernelcache_sha256": "a17cd978b8c20c5a1099d2bbd5a142e5cbc80f36fc85a6676d4b7fa9ea7d6165",
+    "entry": "com.apple.kernel"
+  },
+  "functions": [
+    {
+      "original": "0xfffffe000a6d7afc",
+      "original_size": 312,
+      "original_sha256": "04210b0dfdbf2aa8d8c5b7ee79922a40d0753653d8622e9f8f6f3dfd660f0d14",
+      "native_symbol": "_lck_rw_gate_destroy",
+      "evidence": "Uses the second argument as the gate, runs the mapped gate destruction checks, and never frees the gate allocation. This is the rw gate destroy wrapper. osfmk/kern/locks.c:3159."
+    },
+    {
+      "original": "0xfffffe000a6d8f1c",
+      "original_size": 56,
+      "original_sha256": "2cfbdbaeaef679e9b8e8f1e0944e192d14b8b8dabd6933a9d51074cc298b55ac",
+      "native_symbol": "_lck_mtx_gate_alloc_init",
+      "evidence": "Both implementations ignore the mutex argument, allocate from KT_GATE with wait and no-fail flags, zero the gate, and set its initialized reference count and type. Source: osfmk/kern/locks.c."
+    },
+    {
+      "original": "0xfffffe000a6d91e8",
+      "original_size": 308,
+      "original_sha256": "4abd67bcd0c6c54ff83df73e76bdde0526672f942197b91c2ec76dcee22e12bb",
+      "native_symbol": "_lck_mtx_gate_try_close",
+      "evidence": "The second argument is the gate. It attempts to install the current thread as holder and returns KERN_SUCCESS or KERN_FAILURE when another thread already holds it. Source: osfmk/kern/locks.c."
+    },
+    {
+      "original": "0xfffffe000a6d931c",
+      "original_size": 284,
+      "original_sha256": "357692ebe1549ee5a33292a3b6a864f9b272e31f8749cbbcc8898184dad5dfc0",
+      "native_symbol": "_lck_mtx_gate_close",
+      "evidence": "The second argument is the gate. This void variant attempts to install the current thread as holder and panics if the gate is already held. Source: osfmk/kern/locks.c."
+    },
+    {
+      "original": "0xfffffe000a6d9438",
+      "original_size": 12,
+      "original_sha256": "9402b1c87437c50432f104a3340aa803d3e6e8d7974a146ede566f10e306266c",
+      "native_symbol": "_lck_mtx_gate_open",
+      "evidence": "Moves the gate from the second argument to the first and tail-branches to the mapped gate_open helper. osfmk/kern/locks.c:3547."
+    },
+    {
+      "original": "0xfffffe000a6d9454",
+      "original_size": 12,
+      "original_sha256": "58da13a6911110ea740bff1c5aba0abdd70ee92c705568c03685d35cbacf8c18",
+      "native_symbol": "_lck_mtx_gate_steal",
+      "evidence": "Moves the gate from the second argument to the first and tail-branches to the mapped gate_steal helper. osfmk/kern/locks.c:3607."
+    },
+    {
+      "original": "0xfffffe000a6fe460",
+      "original_size": 80,
+      "original_sha256": "d5f917a7d06dcffe4e3cad285318ebd4bec2ae31b8fd70e8c22352742266e1a3",
+      "native_symbol": "_smr_leave",
+      "evidence": "Clears the current CPU read-side sequence with a release store and decrements the preemption count, with the underflow path already paired. osfmk/kern/smr.c:684."
+    },
+    {
+      "original": "0xfffffe000a744df0",
+      "original_size": 60,
+      "original_sha256": "6d4da80d14eef1e08564ef319969bf071e436c232bae67f1e67a8af63471a733",
+      "native_symbol": "_mach_to_bsd_errno",
+      "evidence": "Looks up a 32-bit errno for Mach results 0 through 56 and returns EIO otherwise. The 57-element lookup table is byte-identical to the native kernel table. osfmk/kern/bsd_kern.c:1392."
+    },
+    {
+      "original": "0xfffffe000a7bf774",
+      "original_size": 60,
+      "original_sha256": "0c1008028891282d605d4c849d5df26b495a581d2026d819f28ccdf546388839",
+      "native_symbol": "_upl_valid_page",
+      "evidence": "Tests nonzero phys_addr, then returns the inverse of bit 1 of the second UPL word. That bit is absent in the 8-byte entry. osfmk/vm/vm_pageout.c:10409 and osfmk/mach/memory_object_types.h:745."
+    },
+    {
+      "original": "0xfffffe000a7c6558",
+      "original_size": 44,
+      "original_sha256": "bc74c5dddea0fba3483910e52839bb71601ab89dbf3f4b14b63eb85d28acc4c8",
+      "native_symbol": "_upl_page_present",
+      "evidence": "Tests the first 32-bit word of the indexed 8-byte UPL entry for nonzero. The word is phys_addr in the verified UPL ABI. osfmk/vm/vm_pageout.c:10394 and osfmk/mach/memory_object_types.h:482."
+    },
+    {
+      "original": "0xfffffe000a7c6584",
+      "original_size": 56,
+      "original_sha256": "f1af82d101a3cacbfbc14ce825902314c70e6f3d1ad52658a000d193bb6e36d3",
+      "native_symbol": "_upl_dirty_page",
+      "evidence": "Tests nonzero phys_addr and extracts bit 2 of the flags word, the dirty bit in the 8-byte UPL ABI. osfmk/vm/vm_pageout.c:10404 and osfmk/mach/memory_object_types.h:739."
+    },
+    {
+      "original": "0xfffffe000a837cac",
+      "original_size": 84,
+      "original_sha256": "5b28f3d5691795fb9126f557f4b98825d3f7b062b38af2972d6607c5dc2f94cc",
+      "native_symbol": "_cpu_to_processor",
+      "evidence": "Indexes the 16-byte CpuDataEntries array by logical CPU ID and reads cpu_data_vaddr at offset 8. A null entry returns null, otherwise the function adds the local per-CPU processor offset. The WatchdogTimer caller passes the result to processor_info. Source: osfmk/arm/cpu_common.c:770."
+    },
+    {
+      "original": "0xfffffe000a87630c",
+      "original_size": 148,
+      "original_sha256": "3bcb5c0ee06fee4c54a0dd6497b3927998a3c9e4f5b51e41972785b24e9b5c7b",
+      "native_symbol": "_buf_bawrite",
+      "evidence": "Waits on the vnode using the buf_bawrite diagnostic name, then calls the mapped vnop_bwrite_desc operation on the buffer. bsd/vfs/vfs_bio.c:2738."
+    },
+    {
+      "original": "0xfffffe000a87e270",
+      "original_size": 100,
+      "original_sha256": "eae23cfa8d529697d68067a7d5433ddf40900e905e94339a25435f067d35ecd4",
+      "native_symbol": "_cluster_max_io_size",
+      "evidence": "Selects read/write mount limits with CL_READ=1 and CL_WRITE=2, then applies the UPL limit and page rounding. The native routine computes this with the native PAGE_SHIFT. bsd/vfs/vfs_cluster.c:401."
+    },
+    {
+      "original": "0xfffffe000a8c7cd4",
+      "original_size": 196,
+      "original_sha256": "81616de23ca8cf31c7e46de44ddab093c069acc00cfb862fb61abb6d1b0d9373",
+      "native_symbol": "_vnode_setmountedon",
+      "evidence": "Takes the vnode lock, sets SI_MOUNTEDON bit 0 in specinfo flags, and releases the lock. bsd/vfs/kpi_vfs.c:2409."
+    },
+    {
+      "original": "0xfffffe000a8c7d98",
+      "original_size": 196,
+      "original_sha256": "d7b8052142c7b78df9a9e108b0aa59bb826495bfef8d55aa822630ccfc3bc188",
+      "native_symbol": "_vnode_clearmountedon",
+      "evidence": "Takes the vnode lock, clears SI_MOUNTEDON bit 0 in specinfo flags, and releases the lock. bsd/vfs/kpi_vfs.c:2417."
+    },
+    {
+      "original": "0xfffffe000a8c95b8",
+      "original_size": 104,
+      "original_sha256": "1253b0220f55b2732bfa342870546120df4d96daecc780fcba22b1255e37b44d",
+      "native_symbol": "_VNOP_FSYNC",
+      "evidence": "Constructs arguments containing the mapped vnop_fsync_desc, vnode, waitfor integer and vfs context, then calls the vnode operation. bsd/vfs/kpi_vfs.c:4372."
+    },
+    {
+      "original": "0xfffffe000a8cab50",
+      "original_size": 96,
+      "original_sha256": "97ffdf4aaf48533be1b222538f967a22eff9a7695a509c48d4dea382605adc14",
+      "native_symbol": "_VNOP_STRATEGY",
+      "evidence": "Constructs the two-word arguments containing the mapped vnop_strategy_desc and the buffer, then dispatches via the buffer vnode operation table. bsd/vfs/kpi_vfs.c:6423."
+    },
+    {
+      "original": "0xfffffe000a8cb050",
+      "original_size": 76,
+      "original_sha256": "fd26069aeabf2b26896becaa4a301636787837c6cf224f85353badc425767058",
+      "native_symbol": "_need_fsevent",
+      "evidence": "Checks the 16-entry event watcher array then returns false for vnode tag VT_DEVFS=18. bsd/vfs/vfs_fsevents.c:320."
+    },
+    {
+      "original": "0xfffffe000ab6dd8c",
+      "original_size": 416,
+      "original_sha256": "266de174ceb5579c7727db333d2cba0b013eded18a4d29506632de9c746f6a71",
+      "native_symbol": "_ktriage_record",
+      "evidence": "Consumes thread ID, debug ID and argument, supplies the current thread ID for zero, then records to the triage buffer with preemption disabled. bsd/kern/kdebug_triage.c:178."
+    },
+    {
+      "original": "0xfffffe000abcfddc",
+      "original_size": 8,
+      "original_sha256": "224d4df0836ae187285a713f6eab38d506f106d5205135a58ab1548d5684fce9",
+      "native_symbol": "_uiomove",
+      "evidence": "BTI and a tail branch to the mapped uiomove64. The source wrapper preserves x0/x1/x2 and forwards the pointer as addr64_t. bsd/kern/kern_subr.c:227."
+    },
+    {
+      "original": "0xfffffe000abd8a44",
+      "original_size": 128,
+      "original_sha256": "6a60420abb167cd0490c14ac86d48fd70d4112284df11dde1489d7b4921c0078",
+      "native_symbol": "_sysctl_handle_opaque",
+      "evidence": "Takes the request as the fourth argument and sign-extends the third argument as the byte count. Both use oldfunc and newfunc at offsets 0x28 and 0x48 with PAC discriminator 0x6827. Source: bsd/kern/kern_newsysctl.c."
+    },
+    {
+      "original": "0xfffffe000abf5884",
+      "original_size": 240,
+      "original_sha256": "507186c361bca1935c2c6ab1f8bb69e2904058fc5fe200c0e32cbbfdc61c2571",
+      "native_symbol": "_code_signing_configuration",
+      "evidence": "Release-publishes initialized monitor type and configuration flags, then stores the actual 32-bit values to the two optional output pointers. The original iPhone returns TXM and the houji implementation returns its compiled monitor type. Source: bsd/kern/kern_codesigning.c."
+    },
+    {
+      "original": "0xfffffe000adf2164",
+      "original_size": 40,
+      "original_sha256": "9128c527e2274be1c86889c9e538f6a2b1041517fd46c2d71a00945e22450866",
+      "native_symbol": "__ZN12IODMACommand12OutputHost32EPS_NS_9Segment64EPvj",
+      "evidence": "Stores the two truncated 32-bit Segment64 fields in host byte order at output index times 8 and returns true. iokit/Kernel/IODMACommand.cpp:1668."
+    },
+    {
+      "original": "0xfffffe000adf52dc",
+      "original_size": 40,
+      "original_sha256": "7b4649bc8eb8ed3ae87fb5efc6a734390f930bb9ee32b58efc1482d1265ef750",
+      "native_symbol": "__ZN12IODMACommand12OutputHost64EPS_NS_9Segment64EPvj",
+      "evidence": "Stores the two 64-bit Segment64 fields in host byte order at output index times 16 and returns true. iokit/Kernel/IODMACommand.cpp:1700."
+    },
+    {
+      "original": "0xfffffe000a690d90",
+      "original_size": 100,
+      "original_sha256": "e07a5e1b30b1c2bf73f422b1ce9cfffda244faf64b74e0adf32f118ad3bd11f2",
+      "native_symbol": "_kdp_register_callout",
+      "evidence": "Both released implementations store the function at +8, argument at +24, clear the in-progress flag at +16 and insert the 32-byte node with compare-and-swap. Source: osfmk/kern/debug.c."
+    },
+    {
+      "original": "0xfffffe000a837d00",
+      "original_size": 16,
+      "original_sha256": "a938c3f2d6658e6c8bd00da07cfb46c3020ce17ee3d37ac72c4861b69a625cff",
+      "native_symbol": "_cpu_number",
+      "evidence": "Both RELEASE implementations return the current thread CPU number as a halfword from the TPIDR_EL1 thread pointer. The field offset differs with the thread layout. Source: osfmk/arm/cpu_common.c."
+    },
+    {
+      "original": "0xfffffe000a837d10",
+      "original_size": 16,
+      "original_sha256": "c87c9eed5a6510b6565f04721007e24bbc987a50e05827d0b1e5b427f7714409",
+      "native_symbol": "_ml_get_wake_timebase",
+      "evidence": "Both implementations are one 64-bit global load and return, and the loaded global is written by their corresponding machine sleep implementation. Source: osfmk/arm/cpu_common.c and osfmk/arm64/cpu.c."
+    },
+    {
+      "original": "0xfffffe000ae4294c",
+      "original_size": 660,
+      "original_sha256": "afb0afa936eb9070abdd5fca670dd6eb860632faa2e459069648f777de0baa31",
+      "native_symbol": "__ZN10IOReporter16updateAllReportsEP5OSSetP19IOReportChannelListjPvS4_",
+      "evidence": "Both compiled variants check arguments 0, 1, 3 and 4 for null, select action 1 and iterate an OSSet of reporters before update dispatch. Source: iokit/Kernel/IOReporter.cpp."
+    },
+    {
+      "original": "0xfffffe000ae42be0",
+      "original_size": 304,
+      "original_sha256": "82a383c2822a8a709410c1933a95cb45dcb4d1dcaab80cf4d10f95dd39e25679",
+      "native_symbol": "__ZN10IOReporter12updateReportEP19IOReportChannelListjPvS2_",
+      "evidence": "Both compiled variants use the reporter lock at +0x80, save interrupt state at +0x78, set the lock flag at +0x48 and call the same authenticated virtual update slot at +0xa0. Source: iokit/Kernel/IOReporter.cpp."
+    },
+    {
+      "original": "0xfffffe000aed9d30",
+      "original_size": 164,
+      "original_sha256": "aebd731eac16da821a29f2a9286cddacfbb5b4f114259ba247c6f736b311db48",
+      "native_symbol": "_panic_with_options",
+      "evidence": "Both preserve reason, context, option mask and format, construct the variadic argument list, strip PAC from the caller and clear internal option bits before calling the panic dispatcher. Source: osfmk/kern/debug.c."
+    },
+    {
+      "original": "0xfffffe000a840114",
+      "original_size": 60,
+      "original_sha256": "b2abba24172aa23b5c8b4a6573d9aa3f23a7a0a65a3328d891d0ff84d882bac8",
+      "native_symbol": "_ml_cpu_signal",
+      "evidence": "Original code takes the low CPU affinity in w0 and requests an immediate IPI. The linked houji function accepts the same argument and sends through the registered ArmCpu platform driver."
+    },
+    {
+      "original": "0xfffffe000a71877c",
+      "original_size": 68,
+      "original_sha256": "655683f555ad837ba706d49fc381f7f7e87e1098facc694aa57e47e245e84ae2",
+      "native_symbol": "_task_deallocate_external",
+      "evidence": "The original and RELEASE symbol check null, atomically decrement task->ref_count at +0x10, and dispatch to task_deallocate_internal. The DEVELOPMENT symbol shares the task_deallocate entry and selects TASK_GRP_EXTERNAL. Source: osfmk/kern/task_ref.c."
+    },
+    {
+      "original": "0xfffffe000a83fc18",
+      "original_size": 72,
+      "original_sha256": "9c7f421f7221577e9fbb516e842575d64435f08b57ee8ba06bce90948a81da24",
+      "native_symbol": "_ml_stack_remaining",
+      "evidence": "The original and both linked symbols compute remaining stack bytes by selecting the interrupt-stack bottom or the current thread stack. The release-only SPTM red-zone branch reflects the donor platform configuration. Source: osfmk/arm/machine_routines_common.c."
+    },
+    {
+      "original": "0xfffffe000aee8194",
+      "original_size": 56,
+      "original_sha256": "4d2754b86eb31eb07db22d68bdcc02682c043d2220ea89b41c057232f9a0b3ec",
+      "native_symbol": "_houji_23g90_claim_reserved_ppl_page",
+      "evidence": "Preserves the original noreturn panic and diagnostic for this particular donor import. Existing native KPI remains independent."
+    },
+    {
+      "original": "0xfffffe000aee81cc",
+      "original_size": 56,
+      "original_sha256": "d344725600348c2def42be1ea1899ae0d5a2ca238bd89a1e339e048030fbd7f9",
+      "native_symbol": "_houji_23g90_free_reserved_ppl_page",
+      "evidence": "Preserves the original noreturn panic and diagnostic for this particular donor import. Existing native KPI remains independent."
+    },
+    {
+      "original": "0xfffffe000aee994c",
+      "original_size": 16,
+      "original_sha256": "270e3f8691f72932d5b54c15ba75782fa0a900b4afe6ad4133552961da730434",
+      "native_symbol": "_houji_23g90_image4_storage_data",
+      "evidence": "Preserves the original noreturn panic and diagnostic for this particular donor import. Existing native KPI remains independent."
+    }
+  ],
+  "data": [
+    {
+      "original": "0xfffffe000b256f10",
+      "native_symbol": "_gIOAllCPUInitializedKey",
+      "evidence": "Both kernels' IOService::initialize intern the exact IOAllCPUInitialized string with OSSymbol::withCStringNoCopy and store the returned pointer in this slot. AppleARMCPU publishes this resource and AppleARMWatchdogTimer matches it. Source: iokit/Kernel/IOService.cpp and iokit/Kernel/arm/AppleARMSMP.cpp."
+    },
+    {
+      "original": "0xfffffe00070438f0",
+      "native_symbol": "_houji_watchdog_panic_hook",
+      "evidence": "The donor starts with a null callback. Its watchdog optionally registers using compare-and-swap and invokes the saved predecessor if any. The linked slot starts null in writable data, and PE_panic_hook invokes the registered callback independently of the existing development callback."
+    }
+  ]
+}

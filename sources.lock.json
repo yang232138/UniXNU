@@ -17,6 +17,9 @@
       "repository": "https://github.com/UniXNU/DarwinBoot.git",
       "revision": "85332b317ee80898fc78939ea64e6ca52d3837a3",
       "patch": "bootloader/patches/local.patch",
+      "additional_patches": [
+        "bootloader/patches/fileset.patch"
+      ],
       "overlay": "bootloader/overlay",
       "additions": 12
     },

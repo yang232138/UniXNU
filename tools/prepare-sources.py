@@ -43,8 +43,9 @@ def main():
             if proc.poll() is None:
                 proc.kill()
                 proc.wait()
-        if lock.get('patch'):
-            patch = str(ROOT / lock['patch'])
+        patches = ([lock['patch']] if lock.get('patch') else []) + lock.get('additional_patches', [])
+        for name in patches:
+            patch = str(ROOT / name)
             subprocess.run(['git', 'apply', '--check', patch], cwd=tree, check=True)
             subprocess.run(['git', 'apply', patch], cwd=tree, check=True)
         overlay = ROOT / lock['overlay']
