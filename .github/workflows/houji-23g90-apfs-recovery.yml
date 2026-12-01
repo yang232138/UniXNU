@@ -68,7 +68,7 @@ jobs:
           set -euo pipefail
           sudo apt-get update -qq
           sudo apt-get install -y --no-install-recommends \
-            clang llvm lld make gcc uuid-dev nasm acpica-tools mtools python3-venv
+            clang llvm lld make gcc uuid-dev nasm acpica-tools mtools patch python3-venv
           python3 -m venv "$RUNNER_TEMP/venv"
           "$RUNNER_TEMP/venv/bin/pip" -q install cryptography==50.0.2
           echo "$RUNNER_TEMP/venv/bin" >> "$GITHUB_PATH"
