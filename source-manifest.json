@@ -2347,7 +2347,7 @@
     "uefi/overlay/Platforms/Xiaomi/houjiPkg/Library/MemoryMapLib/MemoryMapLib.c": "4f6f19b992fd647f425a4cf5db52da9f7ad2d178d1463143897f609dc53df89f",
     "uefi/overlay/Platforms/Xiaomi/houjiPkg/Library/MemoryMapLib/MemoryMapLib.inf": "757463d9053998134ead6c19300c111c9e253520a2caa2fd4adc95a5346dd058",
     "uefi/overlay/Platforms/Xiaomi/houjiPkg/houji.dec": "65440fcc791e06b70ec06a31bf90184b49f5deaf9fcbdfb66d21b56a573ab356",
-    "uefi/overlay/Platforms/Xiaomi/houjiPkg/houji.dsc": "6861c5cf9a6cfc4ed5c68abc40fdd0283e2a8f508ef9f2dc84c030fd278ce8b5",
+    "uefi/overlay/Platforms/Xiaomi/houjiPkg/houji.dsc": "1d0792927c55e43d3b60283f47e6675c2785a1106fea53720d22bc0f58d907c4",
     "uefi/overlay/Platforms/Xiaomi/houjiPkg/houji.fdf": "6ea697390db2d6a34a71b7de7e7df8e6713035fef8c5cba9367e2a7f06cf2deb",
     "uefi/overlay/Resources/Configs/houji.toml": "1f70dddd7dc4a32bdd66692bde4a8c68cc8982f4e9202b22e4e21d45a52132ef",
     "uefi/patches/Mu_Basecore.patch": "3b98ee6a3102823c921262272aa077931ec104b27efcd6a2c029288aba4a6ea1",
