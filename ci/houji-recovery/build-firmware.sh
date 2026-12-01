@@ -267,9 +267,9 @@ edk2_build -D WITH_DARWINBOOT=1 -D WITH_PAYLOAD=1 2>&1 | tee "$out/pass3-probe.l
 mkdir -p "$out/probe"
 cp "$WORKSPACE/Build/houjiPkg/DEBUG_CLANGPDB/FV/SILICIUM_UEFI.fd" "$out/probe/SILICIUM_UEFI.fd"
 cp "$WORKSPACE/Build/houjiPkg/DEBUG_CLANGPDB/AARCH64/HoujiRamDiskDxe.efi" "$out/probe/HoujiRamDiskDxe.efi"
-cp "$out/probe-payload/payload.packed" "$out/probe/payload.packed"
+cp "$out/probe-payload/payload.img" "$out/probe/payload.img"
 cp "$out/probe-payload/payload.json" "$out/probe/payload.json"
-python3 - "$out/probe/SILICIUM_UEFI.fd" "$out/probe/HoujiRamDiskDxe.efi" "$out/probe/payload.packed" <<'PY'
+python3 - "$out/probe/SILICIUM_UEFI.fd" "$out/probe/HoujiRamDiskDxe.efi" "$out/probe/payload.img" <<'PY'
 import hashlib, json, lzma, struct, sys, uuid, zlib
 from pathlib import Path
 fd, driver, payload = map(Path, sys.argv[1:4])

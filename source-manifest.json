@@ -1510,7 +1510,7 @@
     "checks/userland-logs.py": "b110c81f71c251760f957e7df3e029080e0ab55d2b508fe3edb6a706abb9557d",
     "ci/houji-armcpu-ipi/board-mode.patch": "42c03c2f7fc46c1b3ead206afc7414b86fe1e08b60f638f37ba2a8dc481293c3",
     "ci/houji-armcpu-ipi/build-mode.patch": "8788f62fa823cb3fa29a43b27484ec4028d955c9eaf24ff4f6fb413dad8d6c11",
-    "ci/houji-recovery/build-firmware.sh": "74ca1ca459255f672b806aa81bb0caf378bd62b94a48264e015d1491f437877d",
+    "ci/houji-recovery/build-firmware.sh": "9c4be39501ef2ecba02f0d309e42a24c7b78c5bc670135116143d02ece7d4de4",
     "ci/houji-recovery/build-kernel.sh": "a23ac8ccf4ffa5fd91eac558999707fdde3c65c4f71dc3c113b4969612b7a327",
     "ci/houji-recovery/fetch-ipsw-member.py": "37b655778544c74c30535a0c2123c81a5677a9d1d1f5b6a6b5df0a1b079a88d0",
     "ci/houji-recovery/houji-base.adt.b64": "5d584e0b2f2efe938d55c1700c5dcdf743a5ef121df7f72bdc530fbef86e491a",
