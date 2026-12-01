@@ -59,23 +59,39 @@ tar -xf "$root/basetools.tgz" -C "$root" basetools/Linux-x86
 test -x "$root/basetools/Linux-x86/GenSec"
 test -x "$root/basetools/Linux-x86/TianoCompress"
 
-# OEM module bundle: the exact bytes of the local houji 305 firmware.
-python3 - "$root" <<'PY'
-import base64, hashlib, io, json, os, zipfile
+# OEM module bundle: the exact bytes of the local houji 305 firmware. It is
+# either supplied as a base64 secret or downloaded from the build-input release.
+vendor_zip="$root/vendor-bundle.zip"
+if [[ -n "${HOUJI_VENDOR_BUNDLE:-}" ]]; then
+    python3 - "$vendor_zip" <<'PY'
+import base64, os, sys
 from pathlib import Path
-root = Path(os.environ["RUNNER_TEMP"])
-blob = base64.b64decode(os.environ["HOUJI_VENDOR_BUNDLE"], validate=True)
-module = "HoujiVendorPkg/EnvDxeEnhanced/EnvDxeEnhanced"
-with zipfile.ZipFile(io.BytesIO(blob)) as archive:
-    for name in ("manifest.json", module + ".efi", module + ".inf", module + ".depex"):
-        data = archive.read(name)
-        if name == module + ".efi" and hashlib.sha256(data).hexdigest() != \
-                "deda772aa76039d625f81d5e989652cd18a6e31187f0925acd82959f70fcace4":
-            raise SystemExit("OEM EnvDxeEnhanced hash differs from the local houji 305 firmware")
-        target = root / "vendor" / name
+Path(sys.argv[1]).write_bytes(base64.b64decode(os.environ["HOUJI_VENDOR_BUNDLE"], validate=True))
+PY
+else
+    : "${HOUJI_VENDOR_RELEASE:?a vendor release tag or the base64 secret is required}"
+    gh release download "$HOUJI_VENDOR_RELEASE" --repo "$GITHUB_REPOSITORY" \
+        --pattern 'vendor-bundle.zip' --dir "$root"
+    test -s "$vendor_zip"
+fi
+python3 - "$root" "$vendor_zip" <<'PY'
+import hashlib, zipfile
+from pathlib import Path
+import sys
+root, archive = Path(sys.argv[1]), Path(sys.argv[2])
+data = archive.read_bytes()
+if hashlib.sha256(data).hexdigest() != '38d6c2f44f4876cc58272a4fcfbcc116bb8d644eab7a03abed83434732280787':
+    raise SystemExit('vendor bundle differs from the verified houji 305 package')
+module = 'HoujiVendorPkg/EnvDxeEnhanced/EnvDxeEnhanced.efi'
+with zipfile.ZipFile(archive) as bundle:
+    for name in bundle.namelist():
+        target = root / 'vendor' / name
         target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_bytes(data)
-(root / "vendor/HoujiVendorPkg/HoujiVendorPkg.dec").write_text(
+        target.write_bytes(bundle.read(name))
+    if hashlib.sha256(bundle.read(module)).hexdigest() != \
+            'deda772aa76039d625f81d5e989652cd18a6e31187f0925acd82959f70fcace4':
+        raise SystemExit('OEM EnvDxeEnhanced differs from the local houji 305 firmware')
+(root / 'vendor/HoujiVendorPkg/HoujiVendorPkg.dec').write_text(
     "[Defines]\n"
     "  DEC_SPECIFICATION = 0x00010005\n"
     "  PACKAGE_NAME      = HoujiVendorPkg\n"

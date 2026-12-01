@@ -120,6 +120,8 @@ jobs:
       - name: Build firmware, recovery payload and final volume
         env:
           HOUJI_VENDOR_BUNDLE: ${{ secrets.HOUJI_305_UEFI_INPUT_20261120 }}
+          HOUJI_VENDOR_RELEASE: ${{ inputs.kernel_release }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           bash ci/houji-recovery/build-firmware.sh 2>&1 | tee out/firmware-build.log
