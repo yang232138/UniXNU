@@ -2197,7 +2197,7 @@
     "tools/ios26_adt.py": "6b0e43def40570c8dec0d5290b3f94cf760eb5a9f143c40534c9978437bc57ef",
     "tools/make-firmware-headers.py": "9cea2143ad82555f2f055fa72a7fefc77f612992e3e88559c5332a10caae7b86",
     "tools/make-ios26-probe.py": "934e9d7a5186b180b378962064754414cff65dc90be2d509d3ca58b62f9d2737",
-    "tools/make-ios26-recovery.py": "55114ba21a2af4919246bc85f84a8dad2e77001a9f05ce4fc6243c436406c707",
+    "tools/make-ios26-recovery.py": "a410689b3101ef9664c8974f8c2566148b4d9f3d03bd04879fd2a359ecaffcd4",
     "tools/prepare-sources.py": "93d2f242d4b15fa45f3d00049a4f6bfcfd2908cd2818bba73525173ec99e03d9",
     "tools/register-power-probe.py": "6b71ac6a500197187ecd6052c9ae88da9b2a5a1dced773a903635ce1f451ba0f",
     "tools/register-system-apps.py": "c443a97fcc7a06616fc0e7eb4fa1317e45541589b076e8ddc22f5a15b04d796e",

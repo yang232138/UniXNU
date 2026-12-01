@@ -362,7 +362,12 @@ initrd = "/Payloads/recovery.apfs"
                 struct.unpack_from('<I', raw_data, 32)[0] * SECTOR == fat_bytes,
                 'mtools changed the computed FAT geometry')
         geometry['actual_fat_sectors_each'] = struct.unpack_from('<I', raw_data, 36)[0]
-        require(geometry['actual_fat_sectors_each'] >= geometry['fat_sectors_each'], 'Actual FAT is too small')
+        require(geometry['actual_fat_sectors_each'] > 0, 'mtools wrote no FAT')
+        geometry['actual_data_clusters'] = (
+            fat_bytes // SECTOR - RESERVED_SECTORS
+            - FAT_COUNT * geometry['actual_fat_sectors_each']) // CLUSTER_SECTORS
+        require(geometry['actual_data_clusters'] >= geometry['required_clusters'],
+                'mtools wrote fewer usable clusters than the files need')
         packed = work / 'payload.packed'
         chunks = packed_encode(raw, packed, str(args.tiano_compress))
         packed_data = packed.read_bytes()
