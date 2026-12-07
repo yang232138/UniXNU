@@ -1,0 +1,31 @@
+--- a/osfmk/arm/arm_init.c
++++ b/osfmk/arm/arm_init.c
+@@ -356,10 +356,11 @@
+ 	DTEntry chosen = NULL;
+ 	unsigned int dt_entry_size = 0;
+ 
+-	extern void houji_recovery_arm_init_marker(boot_args *);
+-	houji_recovery_arm_init_marker(args);
++	extern void houji_recovery_arm_init_marker(boot_args *, unsigned int);
++	houji_recovery_arm_init_marker(args, 0);
+ 
+ 	arm_slide_rebase_and_sign_image();
++	houji_recovery_arm_init_marker(args, 1);
+ 
+ 	arm_static_if_init(args);
+ 
+--- a/osfmk/arm64/HoujiRecoveryArmInit.inc
++++ b/osfmk/arm64/HoujiRecoveryArmInit.inc
+@@ -96,7 +96,12 @@
+     dsb ish
+     isb
+ 
++    cbnz w1, Lhouji_after_rebase
+     HOUJI_RECOVERY_ENTRY 228, 0x0000, 0xffff, x0
++    b Lhouji_remove_marker_mapping
++Lhouji_after_rebase:
++    HOUJI_RECOVERY_ENTRY 228, 0x00ff, 0xff00, x0
++Lhouji_remove_marker_mapping:
+ 
+     // Invalidate the intermediate descriptor and all 28 temporary VA leaves.
+     str xzr, [x14]
