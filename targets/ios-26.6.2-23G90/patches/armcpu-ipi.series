@@ -2,3 +2,4 @@ armcpu-ipi.patch
 watchdog-route.patch
 security-imports.patch
 xnu-recovery-entry-marker.patch
+xnu-recovery-bootstrap-marker.patch

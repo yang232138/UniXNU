@@ -1,0 +1,47 @@
+--- a/osfmk/arm64/start.s
++++ b/osfmk/arm64/start.s
+@@ -474,7 +474,7 @@
+ 	msr		DAIFSet, #(DAIFSC_ALL)				// Disable all interrupts
+ 
+ 	mov		x20, x0
+-	HOUJI_RECOVERY_ENTRY
++	HOUJI_RECOVERY_ENTRY 156, 0x00ff
+ 	mov		x21, #0
+ 
+ 	// Set low reset vector before attempting any loads
+@@ -625,7 +625,7 @@
+ 
+ 	/* Ensure TTEs are visible */
+ 	dsb		ish
+-
++	HOUJI_RECOVERY_ENTRY 192, 0xffff
+ 
+ 	b		common_start
+ 
+--- a/osfmk/arm64/HoujiRecoveryEntry.inc
++++ b/osfmk/arm64/HoujiRecoveryEntry.inc
+@@ -2,7 +2,7 @@
+  * Identify the recovery kernel's cold entry before translation is enabled.
+  * x20 holds boot_args. Only x9 through x13 are scratch.
+  */
+-.macro HOUJI_RECOVERY_ENTRY
++.macro HOUJI_RECOVERY_ENTRY left, low_color
+     cbz x20, 9f
+     ldr x11, [x20, #BA_HOUJI_ENTRY_VIDEO_BASE]
+     movz x10, #0xfc40, lsl #16
+@@ -22,12 +22,12 @@
+     and x13, x13, #0xff
+     cmp x13, #32
+     b.ne 9f
+-    // Fourth square, to the left of the three DarwinBoot squares.
+-    sub x10, x10, #156
++    // Draw to the left of the three DarwinBoot squares.
++    sub x10, x10, #\left
+     sub x12, x12, #48
+     madd x11, x12, x9, x11
+     add x11, x11, x10, lsl #2
+-    mov w12, #0x00ff
++    mov w12, #\low_color
+     movk w12, #0xffff, lsl #16
+     mov x10, #24
+ 8:

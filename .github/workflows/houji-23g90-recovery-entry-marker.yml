@@ -1,4 +1,4 @@
-name: houji 23G90 recovery entry marker
+name: houji 23G90 recovery bootstrap marker
 
 on:
   push:
@@ -8,6 +8,7 @@ on:
       - 'ci/houji-armcpu-ipi/**'
       - 'targets/ios-26.6.2-23G90/patches/armcpu-ipi.*'
       - 'targets/ios-26.6.2-23G90/patches/xnu-recovery-entry-marker.patch'
+      - 'targets/ios-26.6.2-23G90/patches/xnu-recovery-bootstrap-marker.patch'
 
 permissions:
   contents: read
@@ -74,6 +75,8 @@ jobs:
               raise SystemExit('Security import patch was not selected by the profile')
           if not any(str(entry).endswith('/xnu-recovery-entry-marker.patch') for entry in state['patch_order']):
               raise SystemExit('Recovery entry marker patch was not selected by the profile')
+          if not any(str(entry).endswith('/xnu-recovery-bootstrap-marker.patch') for entry in state['patch_order']):
+              raise SystemExit('Recovery bootstrap marker patch was not selected by the profile')
           PY
           python3 -u tools/build-iphone-ios26.py --unixnu "$RUNNER_TEMP/UniXNU" \
             --output out/iphone26 --armcpu-native-kernel 2>&1 | tee out/iphone26/evidence/compile.txt
@@ -91,11 +94,14 @@ jobs:
           marker, = [i for i in evidence['patches'] if Path(i['path']).name == 'xnu-recovery-entry-marker.patch']
           if marker['sha256'] != 'ff980f7f9b3a5803cda66c77cd1ba3f73b383be0d0e2c5c3803214470a19c441':
               raise SystemExit('Recovery entry marker provenance mismatch')
+          bootstrap, = [i for i in evidence['patches'] if Path(i['path']).name == 'xnu-recovery-bootstrap-marker.patch']
+          if bootstrap['sha256'] != '35426a28253b84bc244a06af8c635448ff76d4cfa1672b1601c1472a419e7574':
+              raise SystemExit('Recovery bootstrap marker provenance mismatch')
           PY
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: always()
         with:
-          name: houji-23g90-recovery-entry-marker-kernel-evidence
+          name: houji-23g90-recovery-bootstrap-marker-kernel-evidence
           path: |
             out/iphone26/evidence/
             out/iphone26/resolved-profile.json
