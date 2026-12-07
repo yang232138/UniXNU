@@ -9,11 +9,19 @@
      args = parser.parse_args()
      if args.apfs_reference and not args.apfs_audit:
          parser.error("--apfs-reference requires --apfs-audit")
-@@ -191,7 +193,8 @@
-     if (platform.system(), platform.machine()) != ("Darwin", "arm64"):
-         parser.error("This build needs an Apple Silicon macOS host with Xcode and the iPhoneOS SDK")
- 
+@@ -188,10 +190,13 @@
+     print(f"Resolved {ipsw['product']} iOS {ipsw['version']} ({ipsw['build']}), arm64e / 4 KiB", flush=True)
+     if args.check:
+         return
+-    if (platform.system(), platform.machine()) != ("Darwin", "arm64"):
+-        parser.error("This build needs an Apple Silicon macOS host with Xcode and the iPhoneOS SDK")
+-
 -    build_env = dict(os.environ, XNU_KERNEL_CHAINED_FIXUPS="1") if args.apfs_audit else None
++    host = (platform.system(), platform.machine())
++    native_cross_build = args.armcpu_native_kernel and host == ("Darwin", "x86_64")
++    if host != ("Darwin", "arm64") and not native_cross_build:
++        parser.error("This build needs macOS with Xcode and the iPhoneOS SDK")
++
 +    build_env = (dict(os.environ, XNU_KERNEL_CHAINED_FIXUPS="1")
 +                 if args.apfs_audit or args.armcpu_native_kernel else None)
      command("git", "submodule", "update", "--init", "drivers/ArmCpu", cwd=unixnu)

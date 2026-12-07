@@ -1,4 +1,4 @@
-name: houji 23G90 recovery vm init marker
+name: houji 23G90 recovery vm init marker Intel
 
 on:
   push:
@@ -18,7 +18,7 @@ permissions:
 
 jobs:
   reference:
-    runs-on: macos-26
+    runs-on: macos-26-intel
     timeout-minutes: 45
     env:
       DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
@@ -51,6 +51,10 @@ jobs:
             xcrun --sdk iphoneos --show-sdk-version
             xcrun --sdk iphoneos --find mig
           } | tee out/iphone26/evidence/toolchain.txt
+          [[ "$(uname -m)" == x86_64 ]]
+          [[ "$(xcodebuild -version)" == $'Xcode 26.6\nBuild version 17F113' ]]
+          printf 'int arm64e_toolchain_check(void) { return 0; }\n' | xcrun --sdk iphoneos clang -arch arm64e -x c -c -o "$RUNNER_TEMP/arm64e-toolchain-check.o" -
+          python3 -c 'import pathlib,struct,sys; magic,cpu,subtype,filetype=struct.unpack_from("<4I",pathlib.Path(sys.argv[1]).read_bytes()); assert (magic,cpu,subtype & 0xffffff,filetype)==(0xfeedfacf,0x100000c,2,1)' "$RUNNER_TEMP/arm64e-toolchain-check.o"
           brew install llvm lld dtc mtools
           if ! command -v unifdef >/dev/null; then
             brew install unifdef
