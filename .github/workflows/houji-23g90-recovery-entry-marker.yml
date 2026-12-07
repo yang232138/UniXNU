@@ -95,7 +95,7 @@ jobs:
           if marker['sha256'] != 'ff980f7f9b3a5803cda66c77cd1ba3f73b383be0d0e2c5c3803214470a19c441':
               raise SystemExit('Recovery entry marker provenance mismatch')
           bootstrap, = [i for i in evidence['patches'] if Path(i['path']).name == 'xnu-recovery-bootstrap-marker.patch']
-          if bootstrap['sha256'] != '35426a28253b84bc244a06af8c635448ff76d4cfa1672b1601c1472a419e7574':
+          if bootstrap['sha256'] != 'ea7cfa3b8bc91283cae000067dba834b552d37754f3817843fd7d40f24a972bd':
               raise SystemExit('Recovery bootstrap marker provenance mismatch')
           PY
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
