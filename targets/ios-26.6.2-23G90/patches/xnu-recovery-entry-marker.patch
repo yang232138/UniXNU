@@ -1,0 +1,80 @@
+--- /dev/null
++++ b/osfmk/arm64/HoujiRecoveryEntry.inc
+@@ -0,0 +1,44 @@
++/* SPDX-License-Identifier: BSD-2-Clause-Patent
++ * Identify the recovery kernel's cold entry before translation is enabled.
++ * x20 holds boot_args. Only x9 through x13 are scratch.
++ */
++.macro HOUJI_RECOVERY_ENTRY
++    cbz x20, 9f
++    ldr x11, [x20, #BA_HOUJI_ENTRY_VIDEO_BASE]
++    movz x10, #0xfc40, lsl #16
++    cmp x11, x10
++    b.ne 9f
++    ldr x9, [x20, #BA_HOUJI_ENTRY_VIDEO_ROW]
++    mov x10, #4800
++    cmp x9, x10
++    b.ne 9f
++    ldr x10, [x20, #BA_HOUJI_ENTRY_VIDEO_WIDTH]
++    cmp x10, #1200
++    b.ne 9f
++    ldr x12, [x20, #BA_HOUJI_ENTRY_VIDEO_HEIGHT]
++    cmp x12, #2670
++    b.ne 9f
++    ldr x13, [x20, #BA_HOUJI_ENTRY_VIDEO_DEPTH]
++    and x13, x13, #0xff
++    cmp x13, #32
++    b.ne 9f
++    // Fourth square, to the left of the three DarwinBoot squares.
++    sub x10, x10, #156
++    sub x12, x12, #48
++    madd x11, x12, x9, x11
++    add x11, x11, x10, lsl #2
++    mov w12, #0x00ff
++    movk w12, #0xffff, lsl #16
++    mov x10, #24
++8:
++    mov x13, #96
++7:
++    subs x13, x13, #4
++    str w12, [x11, x13]
++    b.ne 7b
++    add x11, x11, x9
++    subs x10, x10, #1
++    b.ne 8b
++    dsb sy
++9:
++.endm
+--- a/osfmk/arm64/genassym.c
++++ b/osfmk/arm64/genassym.c
+@@ -368,6 +368,11 @@
+ 	DECLARE("BA_MEM_SIZE", offsetof(struct boot_args, memSize));
+ 	DECLARE("BA_TOP_OF_KERNEL_DATA", offsetof(struct boot_args, topOfKernelData));
+ 	DECLARE("BA_BOOT_FLAGS", offsetof(struct boot_args, bootFlags));
++	DECLARE("BA_HOUJI_ENTRY_VIDEO_BASE", offsetof(struct boot_args, Video.v_baseAddr));
++	DECLARE("BA_HOUJI_ENTRY_VIDEO_ROW", offsetof(struct boot_args, Video.v_rowBytes));
++	DECLARE("BA_HOUJI_ENTRY_VIDEO_WIDTH", offsetof(struct boot_args, Video.v_width));
++	DECLARE("BA_HOUJI_ENTRY_VIDEO_HEIGHT", offsetof(struct boot_args, Video.v_height));
++	DECLARE("BA_HOUJI_ENTRY_VIDEO_DEPTH", offsetof(struct boot_args, Video.v_depth));
+ 
+ #if XNU_MONITOR
+ 	DECLARE("PMAP_CPU_DATA_INFLIGHT_PMAP", offsetof(struct pmap_cpu_data, inflight_pmap));
+--- a/osfmk/arm64/start.s
++++ b/osfmk/arm64/start.s
+@@ -464,6 +464,8 @@
+  *   x0 - Boot args
+  */
+ 	.align 2
++#include "HoujiRecoveryEntry.inc"
++
+ 	.globl EXT(start_first_cpu)
+ LEXT(start_first_cpu)
+ 
+@@ -472,6 +474,7 @@
+ 	msr		DAIFSet, #(DAIFSC_ALL)				// Disable all interrupts
+ 
+ 	mov		x20, x0
++	HOUJI_RECOVERY_ENTRY
+ 	mov		x21, #0
+ 
+ 	// Set low reset vector before attempting any loads
