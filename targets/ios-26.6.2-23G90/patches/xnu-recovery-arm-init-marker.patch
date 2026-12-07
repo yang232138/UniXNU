@@ -1,0 +1,199 @@
+--- a/osfmk/arm64/start.s
++++ b/osfmk/arm64/start.s
+@@ -641,6 +641,8 @@
+ 
+ 
+ 	b		common_start
++
++#include "HoujiRecoveryArmInit.inc"
+ 
+ /*
+  * Begin common CPU initialization
+--- a/osfmk/arm64/HoujiRecoveryEntry.inc
++++ b/osfmk/arm64/HoujiRecoveryEntry.inc
+@@ -2,33 +2,37 @@
+  * Identify the recovery kernel's cold entry before translation is enabled.
+  * x20 holds boot_args. Only x9 through x13 are scratch.
+  */
+-.macro HOUJI_RECOVERY_ENTRY left, low_color
+-    cbz x20, 9f
+-    ldr x11, [x20, #BA_HOUJI_ENTRY_VIDEO_BASE]
++.macro HOUJI_RECOVERY_VIDEO boot, skip
++    cbz \boot, \skip
++    ldr x11, [\boot, #BA_HOUJI_ENTRY_VIDEO_BASE]
+     movz x10, #0xfc40, lsl #16
+     cmp x11, x10
+-    b.ne 9f
+-    ldr x9, [x20, #BA_HOUJI_ENTRY_VIDEO_ROW]
++    b.ne \skip
++    ldr x9, [\boot, #BA_HOUJI_ENTRY_VIDEO_ROW]
+     mov x10, #4800
+     cmp x9, x10
+-    b.ne 9f
+-    ldr x10, [x20, #BA_HOUJI_ENTRY_VIDEO_WIDTH]
++    b.ne \skip
++    ldr x10, [\boot, #BA_HOUJI_ENTRY_VIDEO_WIDTH]
+     cmp x10, #1200
+-    b.ne 9f
+-    ldr x12, [x20, #BA_HOUJI_ENTRY_VIDEO_HEIGHT]
++    b.ne \skip
++    ldr x12, [\boot, #BA_HOUJI_ENTRY_VIDEO_HEIGHT]
+     cmp x12, #2670
+-    b.ne 9f
+-    ldr x13, [x20, #BA_HOUJI_ENTRY_VIDEO_DEPTH]
++    b.ne \skip
++    ldr x13, [\boot, #BA_HOUJI_ENTRY_VIDEO_DEPTH]
+     and x13, x13, #0xff
+     cmp x13, #32
+-    b.ne 9f
++    b.ne \skip
++.endm
++
++.macro HOUJI_RECOVERY_ENTRY left, low_color, high_color=0xffff, boot=x20
++    HOUJI_RECOVERY_VIDEO \boot, 9f
+     // Draw to the left of the three DarwinBoot squares.
+     sub x10, x10, #\left
+     sub x12, x12, #48
+     madd x11, x12, x9, x11
+     add x11, x11, x10, lsl #2
+     mov w12, #\low_color
+-    movk w12, #0xffff, lsl #16
++    movk w12, #\high_color, lsl #16
+     mov x10, #24
+ 8:
+     mov x13, #96
+--- a/osfmk/arm/arm_init.c
++++ b/osfmk/arm/arm_init.c
+@@ -356,6 +356,9 @@
+ 	DTEntry chosen = NULL;
+ 	unsigned int dt_entry_size = 0;
+ 
++	extern void houji_recovery_arm_init_marker(boot_args *);
++	houji_recovery_arm_init_marker(args);
++
+ 	arm_slide_rebase_and_sign_image();
+ 
+ 	arm_static_if_init(args);
+--- /dev/null
++++ b/osfmk/arm64/HoujiRecoveryArmInit.inc
+@@ -0,0 +1,120 @@
++// SPDX-License-Identifier: BSD-2-Clause-Patent
++// Cold arm_init observation for the verified 4 KiB houji recovery profile.
++    .p2align 2
++    .globl EXT(houji_recovery_arm_init_marker)
++LEXT(houji_recovery_arm_init_marker)
++    HOUJI_RECOVERY_VIDEO x0, Lhouji_arm_init_done
++
++    mrs x9, sctlr_el1
++    tbz x9, #0, Lhouji_arm_init_done
++    mrs x9, tcr_el1
++    MOV64 x10, 0x00080022a51a251a
++    cmp x9, x10
++    b.ne Lhouji_arm_init_done
++    mrs x9, mair_el1
++    ubfx x9, x9, #24, #8 // AttrIndx 3 must be Device-nGnRnE.
++    cbnz x9, Lhouji_arm_init_done
++
++    ldr x9, [x0, #BA_VIRT_BASE]
++    MOV64 x10, 0xfffffff007004000
++    cmp x9, x10
++    b.ne Lhouji_arm_init_done
++    ldr x10, [x0, #BA_PHYS_BASE]
++    movz x11, #0xb800, lsl #16
++    add x11, x11, #4, lsl #12
++    cmp x10, x11
++    b.ne Lhouji_arm_init_done
++    ldr x11, [x0, #BA_MEM_SIZE]
++    movz x12, #0x1500, lsl #16
++    cmp x11, x12
++    b.ne Lhouji_arm_init_done
++
++    // Confirm that TTBR0 uses XNU's identity root for this cold boot.
++    adrp x11, EXT(bootstrap_pagetables)@page
++    add x11, x11, EXT(bootstrap_pagetables)@pageoff
++    sub x11, x11, x9
++    add x11, x11, x10
++    mrs x9, ttbr0_el1
++    and x9, x9, #0x0000fffffffff000
++    cmp x9, x11
++    b.ne Lhouji_arm_init_done
++
++    // 0xfd000000 lies under L1[3], L2[488]. Use a vacant L2 slot.
++    ldr x10, [x11, #0x18]
++    and x9, x10, #3
++    cmp x9, #3
++    b.ne Lhouji_arm_init_done
++    and x10, x10, #0x0000fffffffff000
++    add x9, x11, #2, lsl #12
++    cmp x10, x9
++    b.lo Lhouji_arm_init_done
++    add x15, x11, #15, lsl #12
++    cmp x10, x15
++    b.hs Lhouji_arm_init_done
++    add x14, x10, #0xf40
++    ldr x9, [x14]
++    cbnz x9, Lhouji_arm_init_done
++
++    // The 336 MiB layout leaves the last of the 16 bootstrap pages free.
++    // Check both roots for incoming references, then verify the page is empty.
++    mov x9, x11
++    add x10, x11, #2, lsl #12
++Lhouji_check_roots:
++    ldr x12, [x9], #8
++    and x12, x12, #0x0000fffffffff000
++    cmp x12, x15
++    b.eq Lhouji_arm_init_done
++    cmp x9, x10
++    b.lo Lhouji_check_roots
++    mov x9, x15
++    add x10, x15, #1, lsl #12
++Lhouji_check_leaf_page:
++    ldr x12, [x9], #8
++    cbnz x12, Lhouji_arm_init_done
++    cmp x9, x10
++    b.lo Lhouji_check_leaf_page
++
++    // Only 0xfd001000..0xfd01cfff contains pixels touched by the red square.
++    // L3 leaves are EL1 read/write, device, non-global, AF, PXN and UXN.
++    movz x9, #0xfd00, lsl #16
++    MOV64 x10, 0x0060000000001c0f
++    orr x10, x10, x9
++    add x16, x15, #8
++    add x17, x15, #(29 * 8)
++    mov x11, x16
++Lhouji_map_marker_pages:
++    str x10, [x11], #8
++    add x10, x10, #1, lsl #12
++    cmp x11, x17
++    b.lo Lhouji_map_marker_pages
++    orr x10, x15, #3
++    dsb ishst
++    str x10, [x14]
++    dsb ishst
++    lsr x10, x9, #12
++    tlbi vaae1is, x10
++    dsb ish
++    isb
++
++    HOUJI_RECOVERY_ENTRY 228, 0x0000, 0xffff, x0
++
++    // Invalidate the intermediate descriptor and all 28 temporary VA leaves.
++    str xzr, [x14]
++    dsb ishst
++    movz x10, #0x000f, lsl #16
++    movk x10, #0xd001
++    add x11, x10, #28
++Lhouji_invalidate_marker_pages:
++    tlbi vaae1is, x10
++    add x10, x10, #1
++    cmp x10, x11
++    b.lo Lhouji_invalidate_marker_pages
++    dsb ish
++    isb
++Lhouji_clear_marker_pages:
++    str xzr, [x16], #8
++    cmp x16, x17
++    b.lo Lhouji_clear_marker_pages
++    dsb ishst
++Lhouji_arm_init_done:
++    ret
