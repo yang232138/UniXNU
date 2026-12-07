@@ -1,0 +1,25 @@
+--- a/osfmk/arm/arm_init.c
++++ b/osfmk/arm/arm_init.c
+@@ -583,6 +583,7 @@
+ 	gDramSize = *dram_size;
+ 	pmap_first_pnum = (ppnum_t)atop(gDramBase);
+ 
++	houji_recovery_arm_init_marker(args, 2);
+ 	arm_vm_init(xmaxmem, args);
+ 
+ 	if (debug_boot_arg) {
+--- a/osfmk/arm64/HoujiRecoveryArmInit.inc
++++ b/osfmk/arm64/HoujiRecoveryArmInit.inc
+@@ -100,7 +100,12 @@
+     HOUJI_RECOVERY_ENTRY 228, 0x0000, 0xffff, x0
+     b Lhouji_remove_marker_mapping
+ Lhouji_after_rebase:
++    cmp w1, #2
++    b.eq Lhouji_before_vm_init
+     HOUJI_RECOVERY_ENTRY 228, 0x00ff, 0xff00, x0
++    b Lhouji_remove_marker_mapping
++Lhouji_before_vm_init:
++    HOUJI_RECOVERY_ENTRY 228, 0x8000, 0xffff, x0
+ Lhouji_remove_marker_mapping:
+ 
+     // Invalidate the intermediate descriptor and all 28 temporary VA leaves.

@@ -5,3 +5,4 @@ xnu-recovery-entry-marker.patch
 xnu-recovery-bootstrap-marker.patch
 xnu-recovery-arm-init-marker.patch
 xnu-recovery-rebase-marker.patch
+xnu-recovery-vm-init-marker.patch
